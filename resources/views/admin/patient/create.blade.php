@@ -1,4 +1,6 @@
 @extends('admin.layouts.app')
+@include('admin.layouts.partials.dropzone')
+@include('admin.layouts.partials.quill')
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">

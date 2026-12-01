@@ -1,4 +1,6 @@
 @extends("admin.layouts.app")
+@section('title', 'Category List | Yanzzo Admin')
+@include('admin.layouts.partials.datatables', ['sortable' => true])
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -70,12 +72,12 @@
                                         </td>
                                         <td>
                                             <div class="d-inline-flex gap-1">
-                                                {{--@if(auth()->user()->can('category-delete'))--}}
+                                                @if(auth()->user()->can('category-delete'))
                                                     <button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $category->category_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Category"> <i class="ri-delete-bin-line"></i> </button>
-                                                {{--@endif--}}
-                                                {{--@if(auth()->user()->can('category-edit'))--}}
-                                                    <a href="{{ route("category-edit", ['id' => $category->category_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
-                                                {{--@endif--}}
+                                                @endif
+                                                @if(auth()->user()->can('category-edit'))
+                                                    <a href="{{ route("category-edit", ['id' => $category->category_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Category"> <i class="ri-edit-box-line"></i> </a>
+                                                @endif
                                             </div>
                                         </td>
                                     </tr>
@@ -96,12 +98,12 @@
                                             <td></td>
                                             <td>
                                                 <div class="d-inline-flex gap-1">
-                                                    {{--@if(auth()->user()->can('category-delete'))--}}
+                                                    @if(auth()->user()->can('category-delete'))
                                                         <button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $subCategory->category_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Category"> <i class="ri-delete-bin-line"></i> </button>
-                                                    {{--@endif--}}
-                                                    {{--@if(auth()->user()->can('category-edit'))--}}
-                                                        <a href="{{ route("category-edit", ['id' => $subCategory->category_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
-                                                    {{--@endif--}}
+                                                    @endif
+                                                    @if(auth()->user()->can('category-edit'))
+                                                        <a href="{{ route("category-edit", ['id' => $subCategory->category_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Category"> <i class="ri-edit-box-line"></i> </a>
+                                                    @endif
                                                 </div>
                                             </td>
                                         </tr>

@@ -2,19 +2,20 @@
 
 namespace App\Http\Controllers\Product;
 
+use App\Helpers\FormatHelper;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\Product;
 use App\Models\Category;
-use App\Models\Customer;
-use App\Models\State;
 use App\Models\City;
+use App\Models\Customer;
 use App\Models\Pimage;
-use Illuminate\Support\Facades\Validator;
+use App\Models\Product;
+use App\Models\State;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Yajra\DataTables\Facades\DataTables;
-use App\Helpers\FormatHelper;
 
 class ProductController extends Controller
 {
@@ -50,10 +51,21 @@ class ProductController extends Controller
 
     public function create()
     {
-        $categoryDetail = Category::where(["category_status" => "1", "category_parent" => "0"])->get();
-        $customerDetail = Customer::where("customer_status", "1")->get();
-        $stateDetail = State::where("country_id", 101)->where("state_status", "1")->orderBy("state_name")->get();
-        return view("admin.product.create", compact('categoryDetail', 'customerDetail', 'stateDetail'));
+        $categoryDetail = Category::select('category_id', 'category_title')
+            ->where(['category_status' => '1', 'category_parent' => '0'])
+            ->orderBy('category_title')
+            ->get();
+        $customerDetail = Customer::select('customer_id', 'customer_name')
+            ->where('customer_status', '1')
+            ->orderBy('customer_name')
+            ->get();
+        $stateDetail = State::select('state_id', 'state_name')
+            ->where('country_id', 101)
+            ->where('state_status', '1')
+            ->orderBy('state_name')
+            ->get();
+
+        return view('admin.product.create', compact('categoryDetail', 'customerDetail', 'stateDetail'));
     }
 
     public function insert(Request $request)
@@ -69,13 +81,41 @@ class ProductController extends Controller
 
     public function edit($id)
     {
-        $productDetail = Product::find($id);
-        $categoryDetail = Category::where(["category_status" => "1", "category_parent" => "0"])->get();
-        $subcategoryDetail = Category::where(["category_status" => "1", "category_parent" => $productDetail->category_id])->get();
-        $customerDetail = Customer::where("customer_status", "1")->get();
-        $stateDetail = State::where("country_id", 101)->where("state_status", "1")->orderBy("state_name")->get();
-        $cityDetail = $productDetail->state_id ? City::where(["state_id" => $productDetail->state_id, "city_status" => "1"])->orderBy("city_name")->get() : collect();
-        return view("admin.product.edit", compact('productDetail', 'categoryDetail', 'subcategoryDetail', 'customerDetail', 'stateDetail', 'cityDetail'));
+        $productDetail = Product::with('pimages')->findOrFail($id);
+        $categoryDetail = Category::select('category_id', 'category_title')
+            ->where(['category_status' => '1', 'category_parent' => '0'])
+            ->orderBy('category_title')
+            ->get();
+        $subcategoryDetail = $productDetail->category_id
+            ? Category::select('category_id', 'category_title')
+                ->where(['category_status' => '1', 'category_parent' => $productDetail->category_id])
+                ->orderBy('category_title')
+                ->get()
+            : collect();
+        $customerDetail = Customer::select('customer_id', 'customer_name')
+            ->where('customer_status', '1')
+            ->orderBy('customer_name')
+            ->get();
+        $stateDetail = State::select('state_id', 'state_name')
+            ->where('country_id', 101)
+            ->where('state_status', '1')
+            ->orderBy('state_name')
+            ->get();
+        $cityDetail = $productDetail->state_id
+            ? City::select('city_id', 'city_name')
+                ->where(['state_id' => $productDetail->state_id, 'city_status' => '1'])
+                ->orderBy('city_name')
+                ->get()
+            : collect();
+
+        return view('admin.product.edit', compact(
+            'productDetail',
+            'categoryDetail',
+            'subcategoryDetail',
+            'customerDetail',
+            'stateDetail',
+            'cityDetail'
+        ));
     }
 
     public function update(Request $request)
@@ -91,46 +131,99 @@ class ProductController extends Controller
 
     public function view()
     {
-        return view("admin.product.list");
+        $stats = Product::selectRaw("
+            COUNT(*) as total,
+            SUM(CASE WHEN product_status = '1' THEN 1 ELSE 0 END) as active,
+            SUM(CASE WHEN product_status = '0' THEN 1 ELSE 0 END) as pending,
+            SUM(CASE WHEN product_is_sold = '1' THEN 1 ELSE 0 END) as sold
+        ")->first();
+
+        return view('admin.product.list', compact('stats'));
     }
 
     public function load_table(Request $request)
     {
-        $productDetail = Product::orderBy("product_order", "DESC");
+        $productDetail = Product::select([
+            'product_id',
+            'category_id',
+            'customer_id',
+            'product_listing_id',
+            'product_title',
+            'product_slug',
+            'product_price',
+            'product_status',
+            'product_is_sold',
+            'product_order',
+            'created_at',
+        ])->with([
+            'category:category_id,category_title',
+            'customer:customer_id,customer_name',
+            'pimages:pimage_id,product_id,pimage_image',
+        ]);
+
+        if ($request->filled('status') && in_array($request->status, ['0', '1'], true)) {
+            $productDetail->where('product_status', $request->status);
+        }
+
+        if ($request->filled('sold') && in_array($request->sold, ['0', '1'], true)) {
+            $productDetail->where('product_is_sold', $request->sold);
+        }
+
+        $productDetail->orderBy('product_id', 'DESC');
+
         return DataTables::of($productDetail)
-            ->editColumn("checkbox", function ($product) {
-                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="' . $product->product_id . '"> </div>';
+            ->editColumn('checkbox', function ($product) {
+                return '<div class="form-check m-0"><input class="form-check-input check_class" type="checkbox" name="check[]" value="' . $product->product_id . '"></div>';
             })
-            ->editColumn("title", function ($product) {
-                return $product->product_title;
-            })
-            ->editColumn("price", function ($product) {
-                return '<span style="font-size: 15px; font-weight: 500;">&#8377;</span> ' . FormatHelper::formatIndianPrice($product->product_price);
-            })
-            ->editColumn("date", function ($product) {
-                return date('d-m-Y h:i:s A', strtotime($product->created_at));
-            })
-            ->editColumn("status", function ($product) {
-                if ($product->product_status == '1') {
-                    return '<div id="td_status_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_status(' . $product->product_id . ',0)" ><span class="badge bg-success">Active</span></a></div>';
-                } else {
-                    return '<div id="td_status_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_status(' . $product->product_id . ',1)" ><span class="badge bg-danger">Inactive</span></a></div>';
+            ->editColumn('title', function ($product) {
+                $thumb = $product->pimages->first();
+                $imgHtml = $thumb
+                    ? '<img src="' . asset('uploads/product/' . $thumb->pimage_image) . '" alt="" class="rounded border me-2 flex-shrink-0" style="width:46px;height:36px;object-fit:cover;" loading="lazy" onerror="this.style.display=\'none\'">'
+                    : '<div class="rounded border bg-light d-flex align-items-center justify-content-center me-2 flex-shrink-0" style="width:46px;height:36px;"><i class="ri-image-line text-muted"></i></div>';
+
+                $title = e(Str::limit($product->product_title, 48));
+                $meta = [];
+                if (!empty($product->product_listing_id)) {
+                    $meta[] = e($product->product_listing_id);
                 }
+                if ($product->category) {
+                    $meta[] = e($product->category->category_title);
+                }
+                if ($product->customer) {
+                    $meta[] = 'Seller: ' . e($product->customer->customer_name);
+                }
+                $sub = !empty($meta) ? '<small class="text-muted d-block">' . implode(' &bull; ', $meta) . '</small>' : '';
+
+                return '<div class="d-flex align-items-center">' . $imgHtml . '<div><div class="fw-semibold" title="' . e($product->product_title) . '">' . $title . '</div>' . $sub . '</div></div>';
             })
-            ->editColumn("sold_status", function ($product) {
+            ->editColumn('price', function ($product) {
+                return '<span class="fw-semibold text-nowrap">&#8377; ' . FormatHelper::formatIndianPrice($product->product_price) . '</span>';
+            })
+            ->editColumn('date', function ($product) {
+                return $product->created_at ? date('d-m-Y h:i A', strtotime($product->created_at)) : '--';
+            })
+            ->editColumn('status', function ($product) {
+                if ($product->product_status == '1') {
+                    return '<div id="td_status_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_status(' . $product->product_id . ',0)"><span class="badge bg-success">Active</span></a></div>';
+                }
+                return '<div id="td_status_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_status(' . $product->product_id . ',1)"><span class="badge badge-warning-light-bg">Pending / Inactive</span></a></div>';
+            })
+            ->editColumn('sold_status', function ($product) {
                 if ($product->product_is_sold == '1') {
                     return '<span class="badge badge-danger-bg">Sold</span>';
-                } else {
-                    return '<span class="badge badge-success-light-bg">Available</span>';
                 }
+                return '<span class="badge badge-success-light-bg">Available</span>';
             })
-            ->editColumn("action", function ($product) {
+            ->editColumn('action', function ($product) {
                 $action = '<div class="d-inline-flex gap-1">';
-                if (auth()->user()->can('product-delete')) {
-                    $action .= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $product->product_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Product"> <i class="ri-delete-bin-line"></i> </button>';
+                if (!empty($product->product_slug)) {
+                    $action .= '<a href="' . url('machines/' . $product->product_slug) . '" target="_blank" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="View on Website"><i class="ri-external-link-line"></i></a>';
                 }
                 if (auth()->user()->can('product-edit')) {
-                    $action .= '<a href="' . route("product-edit", ['id' => $product->product_id]) . '" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Product"> <i class="ri-edit-box-line"></i> </a>';
+                    $action .= '<a href="' . route('product-edit', ['id' => $product->product_id]) . '" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Product"><i class="ri-edit-box-line"></i></a>';
+                }
+                if (auth()->user()->can('product-delete')) {
+                    $action .= '<button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $product->product_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Product"><i class="ri-delete-bin-line"></i></button>';
                 }
                 $action .= '</div>';
                 return $action;
@@ -139,45 +232,90 @@ class ProductController extends Controller
                 return 'row1';
             })
             ->setRowAttr([
-                "id" => function ($product) {
+                'id' => function ($product) {
                     return 'row_' . $product->product_id;
                 },
-                "data-id" => function ($product) {
+                'data-id' => function ($product) {
                     return $product->product_id;
-                }
+                },
             ])
-            ->rawColumns(["checkbox", "status", "sold_status", "action", "price"])
+            ->rawColumns(['checkbox', 'title', 'status', 'sold_status', 'action', 'price'])
             ->make(true);
     }
 
     public function change_status(Request $request)
     {
         if (!$request->ajax()) {
-            exit('No direct script access allowed');
+            abort(403, 'No direct script access allowed');
         }
-        if (!empty($request->all())) {
-            Product::where("product_id", $request->product_id)->update(["product_status" => $request->status]);
-            if ($request->status == 1) {
-                echo 'Status Activate successfully';
-            } else if ($request->status == 0) {
-                echo 'Status Inactivate successfully';
+        $request->validate([
+            'product_id' => 'required|integer',
+            'status' => 'required|in:0,1',
+        ]);
+
+        Product::where('product_id', $request->product_id)->update(['product_status' => $request->status]);
+        return response($request->status == 1 ? 'Product approved / activated successfully' : 'Product marked inactive successfully');
+    }
+
+    public function bulk_action(Request $request)
+    {
+        $request->validate([
+            'ids' => 'required|array|min:1',
+            'ids.*' => 'integer',
+            'action' => 'required|in:activate,deactivate,delete',
+        ]);
+
+        $ids = $request->ids;
+
+        if ($request->action === 'activate' || $request->action === 'deactivate') {
+            if (!auth()->user()->can('product-edit')) {
+                return response()->json(['message' => 'Unauthorized'], 403);
             }
+            $status = $request->action === 'activate' ? '1' : '0';
+            Product::whereIn('product_id', $ids)->update(['product_status' => $status]);
+            return response()->json(['message' => count($ids) . ' product(s) updated successfully.']);
         }
+
+        if ($request->action === 'delete') {
+            if (!auth()->user()->can('product-delete')) {
+                return response()->json(['message' => 'Unauthorized'], 403);
+            }
+            $products = Product::with('pimages')->whereIn('product_id', $ids)->get();
+            foreach ($products as $product) {
+                foreach ($product->pimages as $pimage) {
+                    $this->removeFile($pimage->pimage_image);
+                    $pimage->delete();
+                }
+                $product->delete();
+            }
+            return response()->json(['message' => count($ids) . ' product(s) deleted successfully.']);
+        }
+
+        return response()->json(['message' => 'Invalid action'], 400);
     }
 
     public function update_order(Request $request)
     {
-        foreach ($request->order as $order) {
-            Product::where("product_id", $order["product_id"])->update(["product_order" => $order["position"]]);
+        if (!is_array($request->order) || empty($request->order)) {
+            return response('No order data provided.', 400);
         }
-        echo 'Product order changed successfully.';
+
+        DB::transaction(function () use ($request) {
+            foreach ($request->order as $order) {
+                if (isset($order['product_id'], $order['position'])) {
+                    Product::where('product_id', (int) $order['product_id'])
+                        ->update(['product_order' => (int) $order['position']]);
+                }
+            }
+        });
+
+        return response('Product order changed successfully.');
     }
 
     public function delete(Request $request)
     {
-        $product = Product::findOrFail($request->product_id);
+        $product = Product::with('pimages')->findOrFail($request->product_id);
 
-        // Delete associated images
         foreach ($product->pimages as $pimage) {
             $this->removeFile($pimage->pimage_image);
             $pimage->delete();
@@ -190,11 +328,11 @@ class ProductController extends Controller
     private function validateData(Request $request)
     {
         return $request->validate([
-            "product_title" => 'required|string|max:255',
-            "product_slug" => 'required|string|max:255',
-            "category_id" => "required|not_in:0",
-            "subcategory_id" => "required|not_in:0",
-            "product_price" => "required",
+            'product_title' => 'required|string|max:255',
+            'product_slug' => 'required|string|max:255',
+            'category_id' => 'required|not_in:0',
+            'subcategory_id' => 'required|not_in:0',
+            'product_price' => 'required',
         ]);
     }
 
@@ -203,7 +341,7 @@ class ProductController extends Controller
         if ($isUpdate) {
             $product->updated_at = date('Y-m-d H:i:s');
         } else {
-            $lastOrder = Product::orderBy("product_order", "DESC")->first();
+            $lastOrder = Product::orderBy('product_order', 'DESC')->first();
             $product->product_order = (!empty($lastOrder)) ? $lastOrder->product_order + 1 : 1;
             $product->created_at = date('Y-m-d H:i:s');
             $product->product_listing_id = $this->generateUniqueListingId();
@@ -229,53 +367,76 @@ class ProductController extends Controller
             'product_meta_keyword' => $request->product_meta_keyword,
             'product_meta_desc' => $request->product_meta_desc,
             'product_listing_id' => $product->product_listing_id,
-            'product_status' => '1'
+            'product_status' => $isUpdate ? ($request->product_status ?? $product->product_status ?? '1') : '1',
         ]);
 
         $product->save();
         if ($request->product_images) {
             foreach ($request->product_images as $image) {
-                $pimage = new Pimage();
-                $pimage->product_id = $product->product_id;
-                $pimage->pimage_image = $image;
-                $pimage->created_at = date('Y-m-d H:i:s');
-                $pimage->save();
+                if ($image != '') {
+                    $pimage = new Pimage();
+                    $pimage->product_id = $product->product_id;
+                    $pimage->pimage_image = basename($image);
+                    $pimage->created_at = date('Y-m-d H:i:s');
+                    $pimage->save();
+                }
             }
         }
     }
 
     public function uploadImage(Request $request)
     {
-        $request->validate([
-            'file' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+        if (!$request->hasFile('file') || !$request->file('file')->isValid()) {
+            return response()->json([
+                'message' => 'Upload failed. The image may exceed the maximum limit of 10 MB.'
+            ], 422);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'file' => 'required|image|mimes:jpg,jpeg,png,webp|max:10240',
+        ], [
+            'file.required' => 'Please select an image file to upload.',
+            'file.image' => 'The uploaded file must be a valid image.',
+            'file.mimes' => 'Only JPG, JPEG, PNG, and WEBP formats are allowed.',
+            'file.max' => 'The image exceeds the maximum limit of 10 MB. Please upload an image under 10 MB.',
         ]);
 
-        $filename = $this->storeImage($request->file('file'));
+        if ($validator->fails()) {
+            return response()->json([
+                'message' => $validator->errors()->first('file')
+            ], 422);
+        }
 
-        return response()->json([
-            'filename' => $filename
-        ]);
+        try {
+            $filename = $this->storeImage($request->file('file'));
+            return response()->json([
+                'filename' => $filename
+            ]);
+        } catch (\Exception $e) {
+            return response()->json([
+                'message' => 'Failed to process image: ' . $e->getMessage()
+            ], 500);
+        }
     }
 
     protected function storeImage($file)
     {
         $filename = 'IMG-' . time() . '-' . rand(100, 999) . '.' . $file->getClientOriginalExtension();
         $destinationPath = public_path('uploads/product');
-        
+
         if (!file_exists($destinationPath)) {
             mkdir($destinationPath, 0755, true);
         }
 
         $targetWidth = 800;
         $targetHeight = 500;
-        
+
         list($origWidth, $origHeight) = getimagesize($file->getRealPath());
         $origRatio = $origWidth / $origHeight;
         $targetRatio = $targetWidth / $targetHeight;
 
         $targetImage = imagecreatetruecolor($targetWidth, $targetHeight);
-        
-        // Fill canvas with white background
+
         $white = imagecolorallocate($targetImage, 255, 255, 255);
         imagefilledrectangle($targetImage, 0, 0, $targetWidth, $targetHeight, $white);
 
@@ -289,19 +450,16 @@ class ProductController extends Controller
                 return $filename;
         }
 
-        // Calculate proportional sizes to fit inside 800x500
         if ($origRatio > $targetRatio) {
-            // Original is wider: width will be 800, calculate height
             $newWidth = $targetWidth;
-            $newHeight = (int)($targetWidth / $origRatio);
+            $newHeight = (int) ($targetWidth / $origRatio);
             $dstX = 0;
-            $dstY = (int)(($targetHeight - $newHeight) / 2);
+            $dstY = (int) (($targetHeight - $newHeight) / 2);
         } else {
-            // Original is taller: height will be 500, calculate width
             $newHeight = $targetHeight;
-            $newWidth = (int)($targetHeight * $origRatio);
+            $newWidth = (int) ($targetHeight * $origRatio);
             $dstY = 0;
-            $dstX = (int)(($targetWidth - $newWidth) / 2);
+            $dstX = (int) (($targetWidth - $newWidth) / 2);
         }
 
         imagecopyresampled($targetImage, $sourceImage, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $origWidth, $origHeight);
@@ -321,24 +479,26 @@ class ProductController extends Controller
 
     public function deleteImage(Request $request)
     {
-        $pimage = Pimage::where('pimage_id', $request->pimage_id)->first();
-        if ($pimage) {
-            $this->removeFile($pimage->pimage_image);
-            $pimage->delete();
-            return response()->json(['success' => true]);
+        if ($request->pimage_id) {
+            $pimage = Pimage::where('pimage_id', $request->pimage_id)->first();
+            if ($pimage) {
+                $this->removeFile($pimage->pimage_image);
+                $pimage->delete();
+                return response()->json(['success' => true]);
+            }
         }
 
-        // If it's a temp file (not saved in DB yet)
         if ($request->filename) {
             $this->removeFile($request->filename);
             return response()->json(['success' => true]);
         }
 
-        return response()->json(['success' => false], 404);
+        return response()->json(['success' => false, 'message' => 'Image not found'], 404);
     }
 
     private function removeFile($filename)
     {
+        $filename = basename($filename);
         if ($filename != '' && file_exists(public_path('/uploads/product/' . $filename))) {
             @unlink(public_path('/uploads/product/' . $filename));
         }
@@ -346,13 +506,19 @@ class ProductController extends Controller
 
     public function getSubcategory(Request $request)
     {
-        $subcategory = Category::where(["category_status" => "1", "category_parent" => $request->category_id])->get();
+        $subcategory = Category::select('category_id', 'category_title')
+            ->where(['category_status' => '1', 'category_parent' => $request->category_id])
+            ->orderBy('category_title')
+            ->get();
         return response()->json($subcategory);
     }
 
     public function getCity(Request $request)
     {
-        $cities = City::where(["state_id" => $request->state_id, "city_status" => "1"])->orderBy("city_name")->get();
+        $cities = City::select('city_id', 'city_name')
+            ->where(['state_id' => $request->state_id, 'city_status' => '1'])
+            ->orderBy('city_name')
+            ->get();
         return response()->json($cities);
     }
 

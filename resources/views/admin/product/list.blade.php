@@ -1,9 +1,11 @@
 @extends("admin.layouts.app")
+@section('title', 'Product List | Yanzzo Admin')
+@include('admin.layouts.partials.datatables')
+
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
-        <!-- Breadcrumb starts -->
-        <ol class="breadcrumb">
+        <ol class="breadcrumb mb-0">
             <li class="breadcrumb-item">
                 <i class="ri-home-8-line lh-1 pe-3 me-3 border-end"></i>
                 <a href="{{ route("dashboard") }}">Home</a>
@@ -12,42 +14,97 @@
                 Product List
             </li>
         </ol>
-        <!-- Breadcrumb ends -->
     </div>
     <!-- App Hero header ends -->
 
     <!-- App body starts -->
     <div class="app-body">
-        <!-- Row starts -->
         <div class="row gx-3">
             <div class="col-sm-12">
                 <div class="card">
-                    <div class="card-header d-flex align-items-center justify-content-between">
-                        <h5 class="card-title">Product List</h5>
-                        @if (auth()->user()->can('product-add'))
-                            <a href="{{ route("product-add") }}" class="btn btn-primary ms-auto">Add Product</a>
-                        @endif
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <div>
+                            <h5 class="card-title mb-0">Product List</h5>
+                        </div>
+                        <div class="d-flex flex-wrap align-items-center gap-2">
+                            <!-- Bulk Actions (visible when rows selected) -->
+                            <div id="bulkActionBar" class="d-none align-items-center gap-2 me-2">
+                                <span class="small text-muted fw-semibold"><span id="selectedCount">0</span> selected:</span>
+                                @can('product-edit')
+                                    <button type="button" class="btn btn-outline-success btn-sm" onclick="runBulkAction('activate')">
+                                        <i class="ri-check-line me-1"></i> Activate
+                                    </button>
+                                    <button type="button" class="btn btn-outline-warning btn-sm" onclick="runBulkAction('deactivate')">
+                                        <i class="ri-pause-circle-line me-1"></i> Inactive
+                                    </button>
+                                @endcan
+                                @can('product-delete')
+                                    <button type="button" class="btn btn-outline-danger btn-sm" onclick="runBulkAction('delete')">
+                                        <i class="ri-delete-bin-line me-1"></i> Delete
+                                    </button>
+                                @endcan
+                            </div>
+
+                            @if (auth()->user()->can('product-add'))
+                                <a href="{{ route("product-add") }}" class="btn btn-primary btn-sm">
+                                    <i class="ri-add-line me-1"></i> Add Product
+                                </a>
+                            @endif
+                        </div>
                     </div>
+
                     <div class="card-body">
+                        <!-- Quick Filter Pills -->
+                        @php
+                            $initialStatus = request('status', '');
+                            $initialSold = request('sold', '');
+                        @endphp
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3 pb-3 border-bottom">
+                            <button type="button"
+                                    class="filter-pill filter-pill-tab {{ ($initialStatus === '' && $initialSold === '') ? 'active' : '' }}"
+                                    data-theme="primary" data-status="" data-sold="">
+                                <span>All</span>
+                                <span class="pill-count">{{ $stats->total ?? 0 }}</span>
+                            </button>
+                            <button type="button"
+                                    class="filter-pill filter-pill-tab {{ $initialStatus === '1' ? 'active' : '' }}"
+                                    data-theme="success" data-status="1" data-sold="">
+                                <span>Active</span>
+                                <span class="pill-count">{{ $stats->active ?? 0 }}</span>
+                            </button>
+                            <button type="button"
+                                    class="filter-pill filter-pill-tab {{ $initialStatus === '0' ? 'active' : '' }}"
+                                    data-theme="warning" data-status="0" data-sold="">
+                                <span>Pending Approval</span>
+                                <span class="pill-count">{{ $stats->pending ?? 0 }}</span>
+                            </button>
+                            <button type="button"
+                                    class="filter-pill filter-pill-tab {{ $initialSold === '1' ? 'active' : '' }}"
+                                    data-theme="danger" data-status="" data-sold="1">
+                                <span>Sold</span>
+                                <span class="pill-count">{{ $stats->sold ?? 0 }}</span>
+                            </button>
+                        </div>
+
                         <!-- Table starts -->
                         <div class="table-responsive">
                             <table id="basicExample" class="table m-0 align-middle">
                                 <thead>
-                                <tr>
-                                    <th>
-                                        <div class="form-check m-0">
-                                            <input class="form-check-input" type="checkbox" value="" id="checkall" name="checkall">
-                                        </div>
-                                    </th>
-                                    <th>Title</th>
-                                    <th>Price</th>
-                                    <th>Created Date</th>
-                                    <th>Status</th>
-                                    <th>Sold Status</th>
-                                    <th>Action</th>
-                                </tr>
+                                    <tr>
+                                        <th style="width: 36px;">
+                                            <div class="form-check m-0">
+                                                <input class="form-check-input" type="checkbox" value="" id="checkall" name="checkall">
+                                            </div>
+                                        </th>
+                                        <th>Machine</th>
+                                        <th>Price</th>
+                                        <th>Created Date</th>
+                                        <th>Status</th>
+                                        <th>Sold Status</th>
+                                        <th>Action</th>
+                                    </tr>
                                 </thead>
-                                <tbody id="tablecontents" />
+                                <tbody id="tablecontents"></tbody>
                             </table>
                         </div>
                         <!-- Table ends -->
@@ -57,19 +114,17 @@
                             <div class="modal-dialog modal-sm">
                                 <div class="modal-content">
                                     <div class="modal-header">
-                                        <h5 class="modal-title" id="delRowLabel">
-                                            Confirm
-                                        </h5>
+                                        <h5 class="modal-title" id="delRowLabel">Confirm Delete</h5>
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
                                     <div class="modal-body">
                                         <input type="hidden" id="product_id">
-                                        Are you sure you want to delete?
+                                        Are you sure you want to delete this product?
                                     </div>
                                     <div class="modal-footer">
                                         <div class="d-flex justify-content-end gap-2">
-                                            <button class="btn btn-outline-secondary" data-bs-dismiss="modal" aria-label="Close">No</button>
-                                            <button class="btn btn-danger" data-bs-dismiss="modal" aria-label="Close" onclick="deleteData()">Yes</button>
+                                            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No</button>
+                                            <button type="button" class="btn btn-danger" onclick="deleteData()">Yes, Delete</button>
                                         </div>
                                     </div>
                                 </div>
@@ -79,26 +134,16 @@
                 </div>
             </div>
         </div>
-        <!-- Row ends -->
     </div>
     <!-- App body ends -->
 @endsection
 
 @section('page-js')
     <script type="text/javascript">
-        $(document).ready(function(){
-            $("#checkall").click(function(){
-                if(this.checked){
-                    $(".check_class").attr("checked",true);
-                    $(".check_class").parent().addClass("checked");
-                }else{
-                    $(".check_class").attr("checked",false);
-                    $(".check_class").parent().removeClass("checked");
-                }
-            });
-            $("#status_msg").hide();
-            $("#alert_msg").hide();
-        });
+        var filterState = {
+            status: @json($initialStatus),
+            sold: @json($initialSold)
+        };
 
         var table = $('#basicExample').DataTable({
             pageLength: 25,
@@ -106,8 +151,15 @@
             serverSide: true,
             responsive: true,
             ordering: true,
+            order: [],
             autoWidth: false,
-            ajax: '{{ route("product-load-table") }}',
+            ajax: {
+                url: '{{ route("product-load-table") }}',
+                data: function (d) {
+                    d.status = filterState.status;
+                    d.sold = filterState.sold;
+                }
+            },
             columns: [
                 { data: 'checkbox', orderable: false, searchable: false },
                 { data: 'title', name: 'product_title' },
@@ -123,57 +175,70 @@
             },
             drawCallback: function () {
                 $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
+                updateBulkBar();
             }
         });
 
-        $(document).ready(function () {
-            $("#tablecontents").sortable({
-                items: "tr",
-                cursor: "move",
-                opacity: 0.8,
-                helper: function(e, tr) {
-                    var $originals = tr.children();
-                    var $helper = tr.clone();
-                    $helper.children().each(function(index) {
-                        $(this).width($originals.eq(index).width());
-                    });
-                    return $helper;
-                },
-                update: function () {
-                    sendOrderToServer();
-                }
-            });
+        $('.filter-pill').on('click', function () {
+            filterState.status = $(this).data('status').toString();
+            filterState.sold = $(this).data('sold').toString();
+
+            $('.filter-pill').removeClass('active');
+            $(this).addClass('active');
+
+            table.ajax.reload();
         });
 
-        function sendOrderToServer() {
-            var order = [];
-            $('#tablecontents tr.row1').each(function(index) {
-                order.push({
-                    product_id: $(this).data('id'),
-                    position: index + 1
-                });
-            });
+        function updateBulkBar() {
+            var count = $('.check_class:checked').length;
+            $('#selectedCount').text(count);
+            if (count > 0) {
+                $('#bulkActionBar').removeClass('d-none').addClass('d-flex');
+            } else {
+                $('#bulkActionBar').removeClass('d-flex').addClass('d-none');
+            }
+        }
 
-            $.ajax({
-                url: "{{ route('product-update-order') }}",
-                type: "POST",
-                data: {
-                    order:order,
-                    _token: '{{csrf_token()}}'
-                },
-                success: function(response) {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'success',
-                        title: response,
-                        showConfirmButton: false,
-                        timer: 3500,
-                        timerProgressBar: true,
-                        padding: '0.5em 1em',
-                    });
-                }
-            });
+        $(document).on('change', '#checkall, .check_class', updateBulkBar);
+
+        function runBulkAction(action) {
+            var ids = $('.check_class:checked').map(function () { return $(this).val(); }).get();
+            if (ids.length === 0) return;
+
+            var confirmAction = function () {
+                $.ajax({
+                    url: "{{ route('product-bulk-action') }}",
+                    type: "POST",
+                    data: {
+                        ids: ids,
+                        action: action,
+                        _token: '{{ csrf_token() }}'
+                    },
+                    success: function (res) {
+                        adminToast(res.message || 'Updated successfully');
+                        table.ajax.reload(null, false);
+                    },
+                    error: function () {
+                        adminToast('Failed to perform bulk action.', 'error');
+                    }
+                });
+            };
+
+            if (action === 'delete') {
+                Swal.fire({
+                    title: 'Delete ' + ids.length + ' product(s)?',
+                    text: 'This will permanently delete the selected machines and their photos.',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#dc3545',
+                    confirmButtonText: 'Yes, Delete'
+                }).then(function (result) {
+                    if (result.isConfirmed) confirmAction();
+                });
+            } else {
+                confirmAction();
+            }
         }
 
         function change_status(product_id, status) {
@@ -181,26 +246,20 @@
                 url: "{{ route('product-change-status') }}",
                 method: "POST",
                 data: {
-                    product_id:product_id,
-                    status:status,
-                    _token:"{{ csrf_token() }}"
+                    product_id: product_id,
+                    status: status,
+                    _token: "{{ csrf_token() }}"
                 },
                 success: function (response) {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',
-                        icon: 'success',
-                        title: response,
-                        showConfirmButton: false,
-                        timer: 3500,
-                        timerProgressBar: true,
-                        padding: '0.5em 1em',
-                    });
-                    if (status == 1){
-                        $("#td_status_"+product_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('"+product_id+"', '0')\" ><span class=\"badge bg-success\">Active</span></a>");
+                    adminToast(response);
+                    if (status == 1) {
+                        $("#td_status_" + product_id).html('<a href="javascript:void(0)" onclick="change_status(\'' + product_id + '\', 0)"><span class="badge bg-success">Active</span></a>');
                     } else {
-                        $("#td_status_"+product_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('"+product_id+"', '1')\" ><span class=\"badge bg-danger\">Inactive</span></a>");
+                        $("#td_status_" + product_id).html('<a href="javascript:void(0)" onclick="change_status(\'' + product_id + '\', 1)"><span class="badge badge-warning-light-bg">Pending / Inactive</span></a>');
                     }
+                },
+                error: function () {
+                    adminToast('Failed to update status.', 'error');
                 }
             });
         }
@@ -216,14 +275,17 @@
                 url: "{{ route('product-delete') }}",
                 type: "POST",
                 data: {
-                    _token:'{{ csrf_token() }}',
-                    product_id:product_id
+                    _token: '{{ csrf_token() }}',
+                    product_id: product_id
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    table.row($('#row_' + product_id))
-                            .remove()
-                            .draw(false);
+                    adminToast(response || 'Product deleted successfully.');
+                    table.row($('#row_' + product_id)).remove().draw(false);
+                },
+                error: function () {
+                    $('#deleteModal').modal('hide');
+                    adminToast('Failed to delete product.', 'error');
                 }
             });
         }

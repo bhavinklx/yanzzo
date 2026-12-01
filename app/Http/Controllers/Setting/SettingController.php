@@ -34,25 +34,26 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
-        //echo '<pre>'; print_r($request->file('settings')); die;
-        if(!empty($request->file('settings')) && count($request->file('settings')) > 0 ){
-            foreach ($request->file('settings') as $key => $val){
-                $image = $val;
-                $filename = "IMG-" . time() . $key .  '.' . $image->getClientOriginalExtension();
-                foreach ($_FILES['settings']['tmp_name'] as $tkey => $tval){
-                    if($key == $tkey){
-                        $image->move(public_path('/uploads/setting/'), $filename);
-                    }
-                }
-                if($val!="") {
-                    Setting::where("setting_id", $key)->update(["setting_value" => $filename]);
+        if ($request->hasFile('settings')) {
+            $uploadPath = public_path('/uploads/setting/');
+            if (!file_exists($uploadPath)) {
+                mkdir($uploadPath, 0755, true);
+            }
+            foreach ($request->file('settings') as $key => $image) {
+                if ($image && $image->isValid()) {
+                    $filename = "IMG-" . time() . '-' . (int) $key . '.' . $image->getClientOriginalExtension();
+                    $image->move($uploadPath, $filename);
+                    Setting::where("setting_id", (int) $key)->update(["setting_value" => $filename]);
                 }
             }
         }
 
-        if (isset($_POST['settings']) && count($_POST['settings']) > 0 ){
-            foreach ($_POST['settings'] as $key => $val){
-                Setting::where("setting_id", $key)->update(["setting_value" => $val]);
+        $settings = $request->input('settings', []);
+        if (is_array($settings)) {
+            foreach ($settings as $key => $val) {
+                if (!$request->hasFile("settings.$key")) {
+                    Setting::where("setting_id", (int) $key)->update(["setting_value" => $val]);
+                }
             }
         }
 

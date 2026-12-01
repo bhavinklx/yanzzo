@@ -1,4 +1,6 @@
 @extends("admin.layouts.app")
+@section('title', 'Testimonial List | Yanzzo Admin')
+@include('admin.layouts.partials.datatables', ['sortable' => true])
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -46,7 +48,7 @@
                                     <th>Action</th>
                                 </tr>
                                 </thead>
-                                <tbody id="tablecontents" />
+                                <tbody id="tablecontents"></tbody>
                             </table>
                         </div>
                         <!-- Table ends -->
