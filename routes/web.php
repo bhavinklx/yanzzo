@@ -333,11 +333,14 @@ Route::middleware(['force.www'])->group(function () {
         Route::middleware('can:customer-list')->group(function () {
             Route::get("/admin/customer-list", "view")->name("customer-list");
             Route::get("/admin/customer-load-table", "load_table")->name("customer-load-table");
+            Route::get("/admin/customer-detail/{id}", "detail")->name("customer-detail");
+            Route::get("/admin/customer-detail/{id}/chat/{otherId}", "chatMessages")->name("customer-chat-messages");
         });
         Route::middleware('can:customer-delete')->group(function () {
             Route::post("/admin/customer-delete", "delete")->name("customer-delete");
         });
         Route::post("/admin/customer-change-status", "change_status")->name("customer-change-status");
+        Route::post("/admin/customer-bulk-action", "bulk_action")->name("customer-bulk-action");
         Route::post("/admin/customer-update-order", "update_order")->name("customer-update-order");
     });
 
@@ -365,6 +368,7 @@ Route::middleware(['force.www'])->group(function () {
         Route::get("/admin/product-get-city", "getCity")->name("product-get-city");
         Route::post('/admin/product-image-upload', 'uploadImage')->name('product-image-upload');
         Route::post('/admin/product-image-delete', 'deleteImage')->name('product-image-delete');
+        Route::post('/admin/product-bulk-action', 'bulk_action')->name('product-bulk-action');
     });
 
     //For Setting

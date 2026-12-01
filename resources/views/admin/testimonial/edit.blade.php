@@ -1,4 +1,6 @@
 @extends('admin.layouts.app')
+@include('admin.layouts.partials.dropzone')
+@include('admin.layouts.partials.quill')
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -63,17 +65,14 @@
 
                                 <!-- Page Image -->
                                 <div class="col-lg-6">
-                                    <form class="dropzone" id="image-upload" method="POST" action="{{ route('testimonial-image-upload') }}" enctype="multipart/form-data">
-                                        @csrf
-                                        <label class="form-label">Testimonial Image</label>
-                                        <div class="dropzone dz-clickable" id="image-upload">
-                                            <div class="dz-message">
-                                                <button type="button" class="dz-button">
-                                                    Click here to upload your photo
-                                                </button>
-                                            </div>
+                                    <label class="form-label">Testimonial Image</label>
+                                    <div class="dropzone dz-clickable" id="image-upload">
+                                        <div class="dz-message">
+                                            <button type="button" class="dz-button">
+                                                Click here to upload your photo
+                                            </button>
                                         </div>
-                                    </form>
+                                    </div>
                                     <input type="hidden" name="testimonial_image" id="testimonial_image"
                                            value="{{ $testimonialDetail->testimonial_image ?? '' }}">
                                 </div>

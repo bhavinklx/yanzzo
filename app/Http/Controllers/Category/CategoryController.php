@@ -122,9 +122,12 @@ class CategoryController extends Controller
 
     public function update_order(Request $request)
     {
-        foreach ($request->order as $order)
-        {
-            Category::where("category_id", $order["category_id"])->update(["category_order" => $order["position"]]);
+        if (is_array($request->order)) {
+            foreach ($request->order as $order) {
+                if (isset($order['category_id'], $order['position'])) {
+                    Category::where("category_id", (int) $order["category_id"])->update(["category_order" => (int) $order["position"]]);
+                }
+            }
         }
         echo 'Category order changed successfully.';
     }
@@ -132,7 +135,8 @@ class CategoryController extends Controller
     public function delete(Request $request)
     {
         $category = Category::findOrFail($request->category_id);
-        $this->deleteFile($category->blog_image);
+        $this->deleteFile($category->category_image);
+        $this->deleteFile($category->category_icon);
 
         $category->delete();
         return response('Category deleted successfully.');

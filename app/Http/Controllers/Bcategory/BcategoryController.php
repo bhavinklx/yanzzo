@@ -82,7 +82,8 @@ class BcategoryController extends Controller
 
     public function load_table(Request $request)
     {
-        $bcategoryDetail = Bcategory::orderBy("bcategory_order")->get();
+        $bcategoryDetail = Bcategory::select('bcategory_id', 'bcategory_title', 'bcategory_status', 'bcategory_order', 'created_at')
+            ->orderBy("bcategory_order");
         return DataTables::of($bcategoryDetail)
             ->editColumn("checkbox", function ($bcategory){
                 return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="' . $bcategory->bcategory_id . '"> </div>';
@@ -131,8 +132,9 @@ class BcategoryController extends Controller
         if (!$request->ajax()) {
             exit('No direct script access allowed');
         }
-        if (!empty($request->all())) {
-            Bcategory::where("bcategory_id", $request->bcategory_id)->update(['bcategory_status' => $request->status]);
+        $id = $request->bcategory_id ?? $request->bbcategory_id;
+        if (!empty($id)) {
+            Bcategory::where("bcategory_id", $id)->update(['bcategory_status' => $request->status]);
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0) {
@@ -143,16 +145,22 @@ class BcategoryController extends Controller
 
     public function update_order(Request $request)
     {
-        //print_r($request->order); exit();
-        foreach ($request->order as $order) {
-            Bcategory::where("bcategory_id", $order["bcategory_id"])->update(["bcategory_order" => $order["position"]]);
+        if (is_array($request->order)) {
+            foreach ($request->order as $order) {
+                $id = $order["bcategory_id"] ?? $order["bbcategory_id"] ?? null;
+                if ($id && isset($order["position"])) {
+                    Bcategory::where("bcategory_id", (int) $id)->update(["bcategory_order" => (int) $order["position"]]);
+                }
+            }
         }
         echo 'Category order changed successfully.';
     }
 
     public function delete(Request $request)
     {
-        Bcategory::where("bcategory_id", $request->bcategory_id)->delete();
+        $id = $request->bcategory_id ?? $request->bbcategory_id;
+        Bcategory::where("bcategory_id", $id)->delete();
+        return response('Blog category deleted successfully.');
     }
 
     private function validateData(Request $request)

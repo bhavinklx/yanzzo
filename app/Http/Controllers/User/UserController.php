@@ -79,10 +79,10 @@ class UserController extends Controller
 
     public function load_table(Request $request)
     {
-        $userDetail = User::get();
+        $userDetail = User::select('id', 'name', 'email', 'phone', 'created_at')->orderBy('id', 'DESC');
         return DataTables::of($userDetail)
             ->editColumn("checkbox", function ($user){
-                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="'.$user->id.'"> </div>';
+                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" name="check[]" value="'.$user->id.'"> </div>';
             })
             ->editColumn("title", function ($user){
                 return $user->name;
@@ -98,14 +98,14 @@ class UserController extends Controller
             })
             ->editColumn("action", function ($user){
                 $action = '<div class="d-inline-flex gap-1">';
-                if (auth()->user()->hasPermissionTo('user-delete', 'web')) {
-                    $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $user->id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Administrators"> <i class="ri-delete-bin-line"></i> </button>';
-                }
-                if (auth()->user()->hasPermissionTo('user-edit', 'web')) {
-                    $action.= '<a href="'.route("user-edit", ['id' => $user->id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Administrators"> <i class="ri-edit-box-line"></i> </a>';
-                }
                 if (auth()->user()->can('user-delete')) {
-                    $action.= '<a href="'.route("user-changepassword", ['id' => $user->id]).'" title="Change Password"> <i class="fa fa-lock"></i> </a>';
+                    $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $user->id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Administrator"> <i class="ri-delete-bin-line"></i> </button>';
+                }
+                if (auth()->user()->can('user-edit')) {
+                    $action.= '<a href="'.route("user-edit", ['id' => $user->id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Administrator"> <i class="ri-edit-box-line"></i> </a>';
+                }
+                if (auth()->user()->can('user-edit')) {
+                    $action.= '<a href="'.route("user-changepassword", ['id' => $user->id]).'" class="btn btn-outline-warning btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Change Password"> <i class="ri-lock-password-line"></i> </a>';
                 }
                 $action.= '</div>';
                 return $action;

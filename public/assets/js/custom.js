@@ -1,5 +1,5 @@
 $.sidebarMenu = function (menu) {
-  var animationSpeed = 300;
+  var animationSpeed = 250;
 
   $(menu).on("click", "li a", function (e) {
     var $this = $(this);
@@ -10,31 +10,19 @@ $.sidebarMenu = function (menu) {
         checkElement.removeClass("menu-open");
       });
       checkElement.parent("li").removeClass("active");
-    }
-
-    //If the menu is not visible
-    else if (
-      checkElement.is(".treeview-menu") &&
-      !checkElement.is(":visible")
-    ) {
-      //Get the parent menu
+    } else if (checkElement.is(".treeview-menu") && !checkElement.is(":visible")) {
       var parent = $this.parents("ul").first();
-      //Close all open menus within the parent
       var ul = parent.find("ul:visible").slideUp(animationSpeed);
-      //Remove the menu-open class from the parent
       ul.removeClass("menu-open");
-      //Get the parent li
       var parent_li = $this.parent("li");
 
-      //Open the target menu and add the menu-open class
       checkElement.slideDown(animationSpeed, function () {
-        //Add the class active to the parent li
         checkElement.addClass("menu-open");
         parent.find("li.active").removeClass("active");
         parent_li.addClass("active");
       });
     }
-    //if this isn't a link, prevent the page from being redirected
+
     if (checkElement.is(".treeview-menu")) {
       e.preventDefault();
     }
@@ -44,45 +32,38 @@ $.sidebarMenu($(".sidebar-menu"));
 
 // Custom Sidebar JS
 jQuery(function ($) {
-  //toggle sidebar
+  function bindPinnedHover() {
+    $("#sidebar").off(".pinHover").on("mouseenter.pinHover", function () {
+      if ($(".page-wrapper").hasClass("pinned")) {
+        $(".page-wrapper").addClass("sidebar-hovered");
+      }
+    }).on("mouseleave.pinHover", function () {
+      $(".page-wrapper").removeClass("sidebar-hovered");
+    });
+  }
+
+  // Restore sidebar pinned state
+  if (window.localStorage && localStorage.getItem("yanzzo_admin_sidebar_pinned") === "1" && $(window).width() > 768) {
+    $(".page-wrapper").addClass("pinned");
+    bindPinnedHover();
+  }
+
+  // Toggle sidebar (mobile)
   $(".toggle-sidebar").on("click", function () {
     $(".page-wrapper").toggleClass("toggled");
   });
 
-  // Pin sidebar on click
+  // Pin sidebar on click (desktop)
   $(".pin-sidebar").on("click", function () {
     if ($(".page-wrapper").hasClass("pinned")) {
-      // unpin sidebar when hovered
-      $(".page-wrapper").removeClass("pinned");
-      $("#sidebar").unbind("hover");
+      $(".page-wrapper").removeClass("pinned sidebar-hovered");
+      $("#sidebar").off(".pinHover");
+      if (window.localStorage) localStorage.setItem("yanzzo_admin_sidebar_pinned", "0");
     } else {
       $(".page-wrapper").addClass("pinned");
-      $("#sidebar").hover(
-        function () {
-          console.log("mouseenter");
-          $(".page-wrapper").addClass("sidebar-hovered");
-        },
-        function () {
-          console.log("mouseout");
-          $(".page-wrapper").removeClass("sidebar-hovered");
-        }
-      );
+      bindPinnedHover();
+      if (window.localStorage) localStorage.setItem("yanzzo_admin_sidebar_pinned", "1");
     }
-  });
-
-  // Pinned sidebar
-  $(function () {
-    $(".page-wrapper").hasClass("pinned");
-    $("#sidebar").hover(
-      function () {
-        console.log("mouseenter");
-        $(".page-wrapper").addClass("sidebar-hovered");
-      },
-      function () {
-        console.log("mouseout");
-        $(".page-wrapper").removeClass("sidebar-hovered");
-      }
-    );
   });
 
   // Toggle sidebar overlay
@@ -90,58 +71,27 @@ jQuery(function ($) {
     $(".page-wrapper").toggleClass("toggled");
   });
 
-  // Added by Srinu
-  $(function () {
-    // When the window is resized,
-    $(window).resize(function () {
-      // When the width and height meet your specific requirements or lower
-      if ($(window).width() <= 768) {
-        $(".page-wrapper").removeClass("pinned");
-      }
-    });
-    // When the window is resized,
-    $(window).resize(function () {
-      // When the width and height meet your specific requirements or lower
-      if ($(window).width() >= 768) {
-        $(".page-wrapper").removeClass("toggled");
-      }
-    });
+  // Responsive sidebar resets
+  $(window).on("resize", function () {
+    var w = $(window).width();
+    if (w <= 768) {
+      $(".page-wrapper").removeClass("pinned sidebar-hovered");
+    } else {
+      $(".page-wrapper").removeClass("toggled");
+    }
   });
-});
 
-// Loading
-$(function () {
-  $("#loading-wrapper").fadeOut(2000);
-});
-
-$(function () {
   $(".day-sorting .btn").on("click", function () {
     $(".day-sorting .btn").removeClass("btn-primary");
     $(this).addClass("btn-primary");
   });
-});
 
+  // Initialize Bootstrap Tooltips & Popovers
+  [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]')).map(function (el) {
+    return new bootstrap.Tooltip(el);
+  });
 
-/***********
-***********
-***********
-  Bootstrap JS 
-***********
-***********
-***********/
-
-// Tooltip
-var tooltipTriggerList = [].slice.call(
-  document.querySelectorAll('[data-bs-toggle="tooltip"]')
-);
-var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
-  return new bootstrap.Tooltip(tooltipTriggerEl);
-});
-
-// Popover
-var popoverTriggerList = [].slice.call(
-  document.querySelectorAll('[data-bs-toggle="popover"]')
-);
-var popoverList = popoverTriggerList.map(function (popoverTriggerEl) {
-  return new bootstrap.Popover(popoverTriggerEl);
+  [].slice.call(document.querySelectorAll('[data-bs-toggle="popover"]')).map(function (el) {
+    return new bootstrap.Popover(el);
+  });
 });

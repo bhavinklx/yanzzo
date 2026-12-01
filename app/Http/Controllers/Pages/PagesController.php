@@ -139,9 +139,12 @@ class PagesController extends Controller
 
     public function update_order(Request $request)
     {
-        foreach ($request->order as $order)
-        {
-            Pages::where("page_id", $order["page_id"])->update(["page_order" => $order["position"]]);
+        if (is_array($request->order)) {
+            foreach ($request->order as $order) {
+                if (isset($order['page_id'], $order['position'])) {
+                    Pages::where("page_id", (int) $order["page_id"])->update(["page_order" => (int) $order["position"]]);
+                }
+            }
         }
         echo 'Pages order changed successfully.';
     }
@@ -149,7 +152,7 @@ class PagesController extends Controller
     public function delete(Request $request)
     {
         $pages = Pages::findOrFail($request->page_id);
-        $this->deleteFile($pages->blog_image);
+        $this->deleteFile($pages->page_image);
 
         $pages->delete();
         return response('Pages deleted successfully.');

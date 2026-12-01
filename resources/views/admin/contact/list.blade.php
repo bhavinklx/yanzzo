@@ -1,4 +1,6 @@
 @extends("admin.layouts.app")
+@section('title', 'Contact Inquiries | Yanzzo Admin')
+@include('admin.layouts.partials.datatables')
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -44,7 +46,7 @@
                                     <th>Action</th>
                                 </tr>
                                 </thead>
-                                <tbody id="tablecontents" />
+                                <tbody id="tablecontents"></tbody>
                             </table>
                         </div>
                         <!-- Table ends -->
@@ -123,45 +125,6 @@
             }
         });
 
-        $( "#tablecontents" ).sortable({
-            items: "tr",
-            cursor: 'move',
-            opacity: 0.8,
-            update: function() {
-                sendOrderToServer();
-            }
-        });
-
-        function sendOrderToServer() {
-            var order = [];
-            $('tr.row1').each(function(index, element) {
-                order.push({
-                    contact_id: $(this).attr('data-id'),
-                    position: index + 1
-                });
-            });
-            //alert(order)
-            $.ajax({
-                url: "{{ route('contact-update-order') }}",
-                type: "POST",
-                //dataType: "json",
-                data: {
-                    order:order,
-                    _token: '{{csrf_token()}}'
-                },
-                success: function(response) {
-                    $.toast({
-                        heading: response
-                        , position: 'top-right'
-                        , loaderBg: '#ff6849'
-                        , icon: 'success'
-                        , hideAfter: 3500
-                        , stack: 6
-                    });
-                }
-            });
-        }
-
         function openDeleteModal(contact_id) {
             $('#contact_id').val(contact_id);
             $('#deleteModal').modal('show');
@@ -178,13 +141,11 @@
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + contact_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
-                    table.row($('#row_' + contact_id))
-                            .remove()
-                            .draw(false);
+                    adminToast('Inquiry deleted successfully.');
+                    table.row($('#row_' + contact_id)).remove().draw(false);
+                },
+                error: function () {
+                    adminToast('Failed to delete inquiry.', 'error');
                 }
             });
         }
