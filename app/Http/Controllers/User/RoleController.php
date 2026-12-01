@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\User;
 
-namespace App\Http\Controllers\User;
-
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Spatie\Permission\Models\Role;
@@ -113,10 +111,10 @@ class RoleController extends Controller
 
     public function load_table(Request $request)
     {
-        $roleDetail = Role::get();
+        $roleDetail = Role::select('id', 'name', 'created_at')->orderBy('id', 'DESC');
         return DataTables::of($roleDetail)
             ->editColumn("checkbox", function ($role){
-                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="'.$role->id.'"> </div>';
+                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" name="check[]" value="'.$role->id.'"> </div>';
             })
             ->editColumn("title", function ($role){
                 return $role->name;
@@ -126,10 +124,10 @@ class RoleController extends Controller
             })
             ->editColumn("action", function ($role){
                 $action = '<div class="d-inline-flex gap-1">';
-                if (auth()->user()->hasPermissionTo('user-delete', 'web')) {
+                if (auth()->user()->can('role-delete')) {
                     $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $role->id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Role"> <i class="ri-delete-bin-line"></i> </button>';
                 }
-                if (auth()->user()->hasPermissionTo('user-edit', 'web')) {
+                if (auth()->user()->can('role-edit')) {
                     $action.= '<a href="'.route("role-edit", ['id' => $role->id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Role"> <i class="ri-edit-box-line"></i> </a>';
                 }
                 $action.= '</div>';

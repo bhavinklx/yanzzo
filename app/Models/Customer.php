@@ -25,4 +25,9 @@ class Customer extends Model
         "customer_status",
         "created_at"
     ];
+
+    public function products()
+    {
+        return $this->hasMany(Product::class, 'customer_id', 'customer_id');
+    }
 }

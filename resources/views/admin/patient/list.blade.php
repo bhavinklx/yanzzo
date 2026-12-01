@@ -1,4 +1,5 @@
 @extends("admin.layouts.app")
+@include('admin.layouts.partials.datatables', ['sortable' => true])
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -51,7 +52,7 @@
                                     <th>Actions</th>
                                 </tr>
                                 </thead>
-                                <tbody id="tablecontents" />
+                                <tbody id="tablecontents"></tbody>
                             </table>
                         </div>
                         <!-- Table ends -->
@@ -161,14 +162,7 @@
                     _token: '{{csrf_token()}}'
                 },
                 success: function(response) {
-                    $.toast({
-                        heading: response
-                        , position: 'top-right'
-                        , loaderBg: '#ff6849'
-                        , icon: 'success'
-                        , hideAfter: 3500
-                        , stack: 6
-                    });
+                    adminToast(response);
                 }
             });
 

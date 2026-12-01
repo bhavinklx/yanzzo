@@ -1,4 +1,6 @@
 @extends('admin.layouts.app')
+@include('admin.layouts.partials.ckeditor')
+@include('admin.layouts.partials.dropzone')
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">

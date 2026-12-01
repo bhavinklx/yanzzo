@@ -99,11 +99,10 @@ class BlogController extends Controller
                 return $blog->blog_title;
             })
             ->editColumn("image", function ($blog){
-                if($blog->blog_image!='' && file_exists(public_path('/uploads/blog/'.$blog->blog_image))){
-                    return "<img src='".asset('/uploads/blog/'.$blog->blog_image)."' width='100px'>";
-                } else {
-                    return;
+                if ($blog->blog_image != '') {
+                    return "<img src='" . asset('/uploads/blog/' . $blog->blog_image) . "' width='100' class='rounded' loading='lazy' onerror=\"this.style.display='none'\">";
                 }
+                return '--';
             })
             ->editColumn("date", function ($blog){
                 return date('d-m-Y h:i:s A', strtotime($blog->created_at));

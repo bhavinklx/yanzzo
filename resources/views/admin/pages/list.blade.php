@@ -1,4 +1,6 @@
 @extends("admin.layouts.app")
+@section('title', 'Page List | Yanzzo Admin')
+@include('admin.layouts.partials.datatables', ['sortable' => true])
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -79,17 +81,16 @@
                                         <td>
                                             <div class="d-inline-flex gap-1">
                                                 @if($pages->page_id > 1)
-                                                    {{--@if(auth()->user()->can('pages-delete'))--}}
-                                                    <button class="btn btn-outline-danger btn-sm" onclick="deleteSingal('{{ $pages->page_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Page"> <i class="ri-delete-bin-line"></i> </button>
-                                                    <a href="javascript:void(0)" data-toggle="tooltip" onclick="deleteSingal('{{ $pages->page_id }}');" data-placement="top" title="Delete" > <i class="fa fa-trash text-danger"></i> </a>
-                                                    {{--@endif--}}
-                                                    {{--@if(auth()->user()->can('pages-edit'))--}}
-                                                    <a href="{{ route("pages-edit", ['id' => $pages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
-                                                    {{--@endif--}}
+                                                    @if(auth()->user()->can('pages-delete'))
+                                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $pages->page_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Page"> <i class="ri-delete-bin-line"></i> </button>
+                                                    @endif
+                                                    @if(auth()->user()->can('pages-edit'))
+                                                        <a href="{{ route("pages-edit", ['id' => $pages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
+                                                    @endif
                                                 @else
-                                                    {{--@if(auth()->user()->can('pages-delete'))--}}
-                                                    <a href="{{ route("pages-edit", ['id' => $pages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
-                                                    {{--@endif--}}
+                                                    @if(auth()->user()->can('pages-edit'))
+                                                        <a href="{{ route("pages-edit", ['id' => $pages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
+                                                    @endif
                                                 @endif
                                             </div>
                                         </td>
@@ -124,12 +125,12 @@
                                             </td>
                                             <td>
                                                 <div class="d-inline-flex gap-1">
-                                                    {{--@if(auth()->user()->can('pages-delete'))--}}
-                                                    <a href="javascript:void(0)" data-toggle="tooltip" onclick="deleteSingal('{{ $subPages->page_id }}');" data-placement="top" title="Delete" > <i class="fa fa-trash text-danger"></i> </a>
-                                                    {{--@endif--}}
-                                                    {{--@if(auth()->user()->can('pages-edit'))--}}
-                                                    <a href="{{ route("pages-edit", ['id' => $subPages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
-                                                    {{--@endif--}}
+                                                    @if(auth()->user()->can('pages-delete'))
+                                                        <button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $subPages->page_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Page"> <i class="ri-delete-bin-line"></i> </button>
+                                                    @endif
+                                                    @if(auth()->user()->can('pages-edit'))
+                                                        <a href="{{ route("pages-edit", ['id' => $subPages->page_id]) }}" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Page"> <i class="ri-edit-box-line"></i> </a>
+                                                    @endif
                                                 </div>
                                             </td>
                                         </tr>

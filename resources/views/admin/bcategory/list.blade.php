@@ -1,4 +1,6 @@
 @extends("admin.layouts.app")
+@section('title', 'Blog Category List | Yanzzo Admin')
+@include('admin.layouts.partials.datatables', ['sortable' => true])
 @section('content')
     <!-- App hero header starts -->
     <div class="app-hero-header d-flex align-items-center">
@@ -45,7 +47,7 @@
                                     <th>Action</th>
                                 </tr>
                                 </thead>
-                                <tbody id="tablecontents" />
+                                <tbody id="tablecontents"></tbody>
                             </table>
                         </div>
                         <!-- Table ends -->
@@ -61,7 +63,7 @@
                                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                     </div>
                                     <div class="modal-body">
-                                        <input type="hidden" id="bbcategory_id">
+                                        <input type="hidden" id="bcategory_id">
                                         Are you sure you want to delete?
                                     </div>
                                     <div class="modal-footer">
@@ -174,59 +176,44 @@
             });
         }
 
-        function change_status(bbcategory_id, status) {
+        function change_status(bcategory_id, status) {
             $.ajax({
                 url: "{{ route('bcategory-change-status') }}",
                 method: "POST",
                 data: {
-                    bbcategory_id:bbcategory_id,
-                    status:status,
-                    _token:"{{ csrf_token() }}"
+                    bcategory_id: bcategory_id,
+                    status: status,
+                    _token: "{{ csrf_token() }}"
                 },
                 success: function (response) {
-                    Swal.fire({
-                        toast: true,
-                        position: 'top-end',      // top-right corner
-                        icon: 'success',          // success, error, warning, info
-                        title: response,          // message text
-                        showConfirmButton: false, // no OK button
-                        timer: 3500,              // auto close after 3.5 seconds
-                        timerProgressBar: true,
-                        padding: '0.5em 1em',      // smaller padding
-                    });
-                    if (status == 1){
-                        $("#td_status_"+bbcategory_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('"+bbcategory_id+"', '0')\" ><span class=\"badge bg-success\">Active</span></a>");
+                    adminToast(response);
+                    if (status == 1) {
+                        $("#td_status_" + bcategory_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('" + bcategory_id + "', '0')\"><span class=\"badge bg-success\">Active</span></a>");
                     } else {
-                        $("#td_status_"+bbcategory_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('"+bbcategory_id+"', '1')\" ><span class=\"badge bg-danger\">Inactive</span></a>");
+                        $("#td_status_" + bcategory_id).html("<a href=\"javascript:void(0)\" onclick=\"change_status('" + bcategory_id + "', '1')\"><span class=\"badge bg-danger\">Inactive</span></a>");
                     }
                 }
             });
         }
 
-        function openDeleteModal(bbcategory_id) {
-            $('#bbcategory_id').val(bbcategory_id);
+        function openDeleteModal(bcategory_id) {
+            $('#bcategory_id').val(bcategory_id);
             $('#deleteModal').modal('show');
         }
 
         function deleteData() {
-            let bbcategory_id = $('#bbcategory_id').val();
+            let bcategory_id = $('#bcategory_id').val();
             $.ajax({
                 url: "{{ route('bcategory-delete') }}",
                 type: "POST",
                 data: {
-                    _token:'{{ csrf_token() }}',
-                    bbcategory_id:bbcategory_id,
+                    _token: '{{ csrf_token() }}',
+                    bcategory_id: bcategory_id,
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + bbcategory_id).remove();
-                    setTimeout(function(){
-                        location.reload();
-                    },2000);*/
-                    table
-                            .row($('#row_' + bbcategory_id))
-                            .remove()
-                            .draw(false);
+                    adminToast(response || 'Blog category deleted successfully.');
+                    table.row($('#row_' + bcategory_id)).remove().draw(false);
                 }
             });
         }

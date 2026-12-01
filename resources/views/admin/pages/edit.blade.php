@@ -1,5 +1,8 @@
 @extends('admin.layouts.app')
+@include('admin.layouts.partials.ckeditor')
+@include('admin.layouts.partials.dropzone')
 
+@section('page-css')
 <style>
 /* Make dropzone preview full width */
 #demo-upload .dz-preview {
@@ -10,22 +13,17 @@
 /* Make image take full width */
 #demo-upload .dz-image {
     width: 100%;
-    height: auto;
+    height: auto !important;
 }
 
 /* Ensure image scales properly */
 #demo-upload .dz-image img {
     width: 100%;
     height: auto;
-    object-fit: contain; /* or cover if you want crop */
+    object-fit: contain;
 }
-
-/* Optional: remove fixed height */
-#demo-upload .dz-image {
-    height: auto !important;
-}
-
 </style>
+@endsection
 
 @section('content')
     <!-- App hero header starts -->

@@ -4,41 +4,29 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin Panel | Yanzzo</title>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>@yield('title', 'Admin Panel | Yanzzo')</title>
 
     <!-- Meta -->
-    <meta name="description" content="Marketplace for Bootstrap Admin Dashboards">
-    <meta property="og:title" content="Admin Templates - Dashboard Templates">
-    <meta property="og:description" content="Marketplace for Bootstrap Admin Dashboards">
-    <meta property="og:type" content="Website">
-    <link rel="shortcut icon" href="{{ asset('image/favicon.png?v=' . time()) }}">
+    <meta name="description" content="Yanzzo Industrial Machinery Marketplace Admin Panel">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="shortcut icon" href="{{ asset('image/favicon.png') }}">
 
-    <!-- This page CSS -->
+    <!-- Admin CSS & Head Scripts -->
     @include('admin.layouts.styles')
+    @yield('page-css')
 </head>
 
 <body>
-    <!-- Loading starts -->
-    <div id="loading-wrapper" style="display: none !important;">
+    <!-- Loading starts (hidden until triggered by AJAX forms) -->
+    <div id="loading-wrapper" style="display: none;">
         <div class='spin-wrapper'>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
-            <div class='spin'>
-                <div class='inner'></div>
-            </div>
+            <div class='spin'><div class='inner'></div></div>
+            <div class='spin'><div class='inner'></div></div>
+            <div class='spin'><div class='inner'></div></div>
+            <div class='spin'><div class='inner'></div></div>
+            <div class='spin'><div class='inner'></div></div>
+            <div class='spin'><div class='inner'></div></div>
         </div>
     </div>
     <!-- Loading ends -->
@@ -60,7 +48,7 @@
     </div>
     <!-- Page wrapper ends -->
 
-    <!-- All Jquery -->
+    <!-- Core & Page Scripts -->
     @include('admin.layouts.scripts')
     @yield('page-js')
 </body>

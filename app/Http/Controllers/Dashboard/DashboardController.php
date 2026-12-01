@@ -2,138 +2,119 @@
 
 namespace App\Http\Controllers\Dashboard;
 
-use Illuminate\Support\Facades\Auth;
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
-use App\Models\User;
-use App\Models\Customer;
-use App\Models\Banner;
 use App\Models\Blog;
-use App\Models\Cities;
-use App\Models\Testimonial;
-use App\Models\Pages;
-use App\Models\Membership;
-use App\Models\Lounge;
-use App\Models\Franchise;
 use App\Models\Contact;
-use App\Models\Inquiry;
+use App\Models\Customer;
 use App\Models\Product;
-use App\Models\Sponsor;
 use Carbon\Carbon;
-use DB;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
     /**
-     * Create a new controller instance.
-     *
-     * @return void
-     */
-    /*public function __construct()
-    {
-        $this->middleware('auth');
-    }*/
-    /**
-     * Show the application dashboard.
+     * Show the application dashboard with marketplace KPIs, 30-day trends, and recent activity.
      *
      * @return \Illuminate\Contracts\Support\Renderable
      */
     public function index()
     {
-        $year = Carbon::now()->year;
         $today = Carbon::today();
-        $startDate = $today->copy()->subDays(15);
-        $endDate = $today->copy()->addDays(15);
-
-        // Fetch Daily Customer data for the range needed (including 6 extra days for moving average calculation)
+        $startDate = $today->copy()->subDays(29);
         $fetchStartDate = $startDate->copy()->subDays(6);
+
+        $dateRange = [
+            $fetchStartDate->format('Y-m-d 00:00:00'),
+            $today->format('Y-m-d 23:59:59'),
+        ];
+
         $customersRaw = Customer::select(
-            DB::raw("DATE(created_at) as date"),
-            DB::raw("COUNT(*) as total")
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('COUNT(*) as total')
         )
-            ->whereBetween('created_at', [$fetchStartDate->format('Y-m-d 00:00:00'), $endDate->format('Y-m-d 23:59:59')])
-            ->groupBy(DB::raw("DATE(created_at)"))
+            ->whereBetween('created_at', $dateRange)
+            ->groupBy(DB::raw('DATE(created_at)'))
+            ->pluck('total', 'date')
+            ->toArray();
+
+        $productsRaw = Product::select(
+            DB::raw('DATE(created_at) as date'),
+            DB::raw('COUNT(*) as total')
+        )
+            ->whereBetween('created_at', $dateRange)
+            ->groupBy(DB::raw('DATE(created_at)'))
             ->pluck('total', 'date')
             ->toArray();
 
         $customerLabels = [];
         $customerDaily = [];
         $movingAverage = [];
-
-        // Loop through the 31-day window (-15 to +15)
-        for ($i = -15; $i <= 15; $i++) {
-            $currentDate = $today->copy()->addDays($i);
-            $dateStr = $currentDate->format('Y-m-d');
-            
-            if ($i == 0) {
-                $label = "Today";
-            } else {
-                $label = $currentDate->format('d M');
-            }
-            
-            $customerLabels[] = $label;
-            $count = $customersRaw[$dateStr] ?? 0;
-            $customerDaily[] = $count;
-
-            // Calculate 7-day moving average
-            $sum = 0;
-            for ($j = 0; $j < 7; $j++) {
-                $checkDate = $currentDate->copy()->subDays($j)->format('Y-m-d');
-                $sum += $customersRaw[$checkDate] ?? 0;
-            }
-            $movingAverage[] = round($sum / 7, 2);
-        }
-
-        // Fetch Daily Product data for the range needed (including 6 extra days for moving average calculation)
-        $productsRaw = Product::select(
-            DB::raw("DATE(created_at) as date"),
-            DB::raw("COUNT(*) as total")
-        )
-            ->whereBetween('created_at', [$fetchStartDate->format('Y-m-d 00:00:00'), $endDate->format('Y-m-d 23:59:59')])
-            ->groupBy(DB::raw("DATE(created_at)"))
-            ->pluck('total', 'date')
-            ->toArray();
-
         $productDaily = [];
         $productMovingAverage = [];
 
-        // Loop through the 31-day window (-15 to +15)
-        for ($i = -15; $i <= 15; $i++) {
-            $currentDate = $today->copy()->addDays($i);
+        // Last 30 days ending today
+        for ($i = 29; $i >= 0; $i--) {
+            $currentDate = $today->copy()->subDays($i);
             $dateStr = $currentDate->format('Y-m-d');
-            
-            $count = $productsRaw[$dateStr] ?? 0;
-            $productDaily[] = $count;
 
-            // Calculate 7-day moving average
-            $sum = 0;
+            $customerLabels[] = $i === 0 ? 'Today' : $currentDate->format('d M');
+            $customerDaily[] = (int) ($customersRaw[$dateStr] ?? 0);
+            $productDaily[] = (int) ($productsRaw[$dateStr] ?? 0);
+
+            $custSum = 0;
+            $prodSum = 0;
             for ($j = 0; $j < 7; $j++) {
                 $checkDate = $currentDate->copy()->subDays($j)->format('Y-m-d');
-                $sum += $productsRaw[$checkDate] ?? 0;
+                $custSum += $customersRaw[$checkDate] ?? 0;
+                $prodSum += $productsRaw[$checkDate] ?? 0;
             }
-            $productMovingAverage[] = round($sum / 7, 2);
+            $movingAverage[] = round($custSum / 7, 2);
+            $productMovingAverage[] = round($prodSum / 7, 2);
         }
 
-        // Fetch counts for dashboard stats
-        $totalBanner = Banner::count();
-        $totalPages = Pages::count();
-        $totalBlog = Blog::count();
-        $totalTestimonial= Testimonial::count();
-        $totalSponsor = Sponsor::count();
-        $totalContact = Contact::count();
+        // Single aggregate query for product KPIs
+        $productStats = Product::selectRaw("
+            COUNT(*) as total_products,
+            SUM(CASE WHEN product_status = '0' THEN 1 ELSE 0 END) as pending_products,
+            SUM(CASE WHEN product_status = '1' THEN 1 ELSE 0 END) as active_products,
+            SUM(CASE WHEN product_is_sold = '1' THEN 1 ELSE 0 END) as sold_products
+        ")->first();
 
-        return view("admin.dashboard.dashboard", compact(
+        $totalProducts = (int) ($productStats->total_products ?? 0);
+        $pendingProducts = (int) ($productStats->pending_products ?? 0);
+        $activeProducts = (int) ($productStats->active_products ?? 0);
+        $soldProducts = (int) ($productStats->sold_products ?? 0);
+
+        $totalCustomers = Customer::count();
+        $totalContact = Contact::count();
+        $totalBlog = Blog::count();
+
+        $recentProducts = Product::select('product_id', 'category_id', 'customer_id', 'product_title', 'product_price', 'product_status', 'product_is_sold', 'created_at')
+            ->with(['category:category_id,category_title', 'customer:customer_id,customer_name'])
+            ->orderBy('product_id', 'DESC')
+            ->limit(5)
+            ->get();
+
+        $recentContacts = Contact::select('contact_id', 'contact_name', 'contact_email', 'contact_mobile', 'contact_message', 'created_at')
+            ->orderBy('contact_id', 'DESC')
+            ->limit(5)
+            ->get();
+
+        return view('admin.dashboard.dashboard', compact(
             'customerDaily',
             'movingAverage',
             'productDaily',
             'productMovingAverage',
             'customerLabels',
-            'totalBanner',
-            'totalPages',
+            'totalProducts',
+            'pendingProducts',
+            'activeProducts',
+            'soldProducts',
+            'totalCustomers',
+            'totalContact',
             'totalBlog',
-            'totalTestimonial',
-            'totalSponsor',
-            'totalContact'
+            'recentProducts',
+            'recentContacts'
         ));
     }
 }

@@ -57,21 +57,20 @@ class BannerController extends Controller
 
     public function load_table(Request $request)
     {
-        //echo 'Hello'; exit();
-        $bannerDetail = Banner::orderBy("banner_order")->get();
+        $bannerDetail = Banner::select('banner_id', 'banner_title', 'banner_image', 'banner_status', 'banner_order')
+            ->orderBy("banner_order");
         return DataTables::of($bannerDetail)
             ->editColumn("checkbox", function ($banner){
-                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="' . $banner->banner_id . '"> </div>';
+                return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" name="check[]" value="' . $banner->banner_id . '"> </div>';
             })
             ->editColumn("title", function ($banner){
                 return $banner->banner_title;
             })
             ->editColumn("image", function ($banner){
-                if($banner->banner_image!='' && file_exists(public_path('/uploads/banner/'.$banner->banner_image))){
-                    return "<img src='".asset('/uploads/banner/'.$banner->banner_image)."' width='100px'>";
-                } else {
-                    return;
+                if ($banner->banner_image != '') {
+                    return "<img src='" . asset('/uploads/banner/' . $banner->banner_image) . "' width='100' class='rounded' loading='lazy' onerror=\"this.style.display='none'\">";
                 }
+                return '--';
             })
             ->editColumn("status", function ($banner) {
                 if ($banner->banner_status == '1') {
@@ -83,10 +82,10 @@ class BannerController extends Controller
             ->editColumn("action", function ($banner){
                 $action = '<div class="d-inline-flex gap-1">';
                 if (auth()->user()->can('banner-delete')) {
-                    $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $banner->banner_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Blog"> <i class="ri-delete-bin-line"></i> </button>';
+                    $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $banner->banner_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Banner"> <i class="ri-delete-bin-line"></i> </button>';
                 }
                 if (auth()->user()->can('banner-edit')) {
-                    $action.= '<a href="'.route("banner-edit", ['id' => $banner->banner_id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Blog"> <i class="ri-edit-box-line"></i> </a>';
+                    $action.= '<a href="'.route("banner-edit", ['id' => $banner->banner_id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Banner"> <i class="ri-edit-box-line"></i> </a>';
                 }
                 $action.= '</div>';
                 return $action;

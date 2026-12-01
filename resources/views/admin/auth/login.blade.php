@@ -4,14 +4,12 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Admin Panel | Yanzzo</title>
+    <title>Admin Login | Yanzzo</title>
 
     <!-- Meta -->
-    <meta name="description" content="Marketplace for Bootstrap Admin Dashboards">
-    <meta property="og:title" content="Admin Templates - Dashboard Templates">
-    <meta property="og:description" content="Marketplace for Bootstrap Admin Dashboards">
-    <meta property="og:type" content="Website">
-    <link rel="shortcut icon" href="{{ asset('image/favicon.png?v=' . time()) }}">
+    <meta name="description" content="Yanzzo Admin Panel Login">
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="shortcut icon" href="{{ asset('image/favicon.png') }}">
 
     <link rel="stylesheet" href="{{ asset('assets/fonts/remix/remixicon.css') }}">
     <link rel="stylesheet" href="{{ asset('assets/css/main.min.css') }}">
@@ -26,38 +24,30 @@
             <form id="loginFrm" role="form" method="post" action="{{ route('login') }}">
                 {{ csrf_field() }}
                 <div class="auth-box">
-                    {{--<a href="index.html" class="auth-logo mb-4">
-                        <img src="{{ asset('assets/images/logo-dark.svg') }}" alt="Bootstrap Gallery">
-                    </a>--}}
-                    <h4 class="mb-4">Login</h4>
+                    <h4 class="mb-4 fw-bold">Yanzzo Admin Login</h4>
                     <div class="mb-3">
                         <label class="form-label" for="email">Your email <span class="text-danger">*</span></label>
-                        <input type="text" name="email" id="email" class="form-control" placeholder="Enter your email">
+                        <input type="email" name="email" id="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" placeholder="Enter your email" autofocus>
                         @error("email")
-                            <div class="invalid-feedback">
+                            <div class="invalid-feedback d-block">
                                 {{ $message }}
                             </div>
                         @enderror
                     </div>
 
                     <div class="mb-4">
-                        <label class="form-label" for="password">Your password <span
-                                class="text-danger">*</span></label>
-                        <input type="password" name="password" id="password" class="form-control"
-                            autocomplete="new-password" placeholder="Enter password">
+                        <label class="form-label" for="password">Your password <span class="text-danger">*</span></label>
+                        <input type="password" name="password" id="password" class="form-control @error('password') is-invalid @enderror"
+                            autocomplete="current-password" placeholder="Enter password">
                         @error("password")
-                            <div class="invalid-feedback">
+                            <div class="invalid-feedback d-block">
                                 {{ $message }}
                             </div>
                         @enderror
                     </div>
 
-                    {{--<div class="d-flex justify-content-end mb-3">
-                        <a href="forgot-password.html" class="text-decoration-underline">Forgot password?</a>
-                    </div>--}}
                     <div class="mb-3 d-grid gap-2">
                         <button name="submit" type="submit" class="btn btn-primary">Login</button>
-                        {{--<a href="signup.html" class="btn btn-secondary">Not registered? Signup</a>--}}
                     </div>
                 </div>
             </form>
@@ -95,12 +85,11 @@
                         required: true,
                     },
                 },
-
                 messages: {
                     email: {
                         required: "Please enter your email",
                         email: "Please enter your valid email",
-                        maxlength: "The email name should less than or equal to 50 characters",
+                        maxlength: "The email must be 50 characters or less",
                     },
                     password: {
                         required: "Please enter your password",
@@ -110,6 +99,4 @@
         }
     </script>
 </body>
-<!-- END BODY -->
-
 </html>
