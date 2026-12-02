@@ -5,6 +5,33 @@
 @section('canonical', url()->current())
 @section("content")
     <style>
+        .hero-section {
+            background: #102a3a !important;
+            padding: 0 !important;
+            overflow: hidden;
+        }
+        .hero-carousel .owl-dots {
+            position: absolute;
+            bottom: 18px;
+            left: 0;
+            right: 0;
+            margin-top: 0 !important;
+            z-index: 10;
+            text-align: center;
+        }
+        .hero-carousel .owl-dots .owl-dot span {
+            width: 10px;
+            height: 10px;
+            margin: 0 5px;
+            background: rgba(255, 255, 255, 0.45) !important;
+            border-radius: 50px;
+            transition: all 0.25s ease;
+        }
+        .hero-carousel .owl-dots .owl-dot.active span,
+        .hero-carousel .owl-dots .owl-dot:hover span {
+            width: 26px;
+            background: #f4b400 !important;
+        }
         .heroSearchInput:focus {
             outline: none !important;
             box-shadow: none !important;
