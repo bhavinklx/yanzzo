@@ -214,4 +214,76 @@
     .btn-sell i, .user-header-toggle i {
         font-size: 16px;
     }
+
+    /* Uniform Inner Page Breadcrumb */
+    .breadcrumb.breadcrumb-list {
+        position: relative;
+        padding: 122px 0 42px !important;
+        background-size: cover !important;
+        background-position: center !important;
+        background-repeat: no-repeat !important;
+        overflow: hidden;
+    }
+    .breadcrumb.breadcrumb-list::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(135deg, rgba(16, 42, 58, 0.84) 0%, rgba(28, 53, 102, 0.76) 100%);
+        border-radius: 0 !important;
+        width: auto !important;
+        height: auto !important;
+        top: 0 !important;
+        left: 0 !important;
+        z-index: 1;
+    }
+    .breadcrumb.breadcrumb-list .container {
+        position: relative;
+        z-index: 2;
+    }
+    .breadcrumb.breadcrumb-list h1 {
+        font-size: 32px;
+        font-weight: 700;
+        margin-bottom: 10px;
+        line-height: 1.25;
+        color: #ffffff;
+    }
+    .breadcrumb.breadcrumb-list ul {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px 0;
+        margin-bottom: 0;
+        padding-left: 0;
+        list-style: none;
+    }
+    .breadcrumb.breadcrumb-list ul li {
+        font-size: 14px;
+        line-height: 1.5;
+        color: rgba(255, 255, 255, 0.85);
+        padding-right: 26px;
+    }
+    .breadcrumb.breadcrumb-list ul li::after {
+        top: 50% !important;
+        transform: translateY(-50%);
+        right: 9px !important;
+        font-size: 12px;
+        opacity: 0.75;
+    }
+    .breadcrumb.breadcrumb-list ul li a {
+        color: #ffffff;
+        font-weight: 500;
+        text-decoration: none;
+        transition: color 0.2s ease;
+    }
+    .breadcrumb.breadcrumb-list ul li a:hover {
+        color: #f4b400 !important;
+    }
+    @media (max-width: 991.98px) {
+        .breadcrumb.breadcrumb-list {
+            padding: 104px 0 32px !important;
+        }
+        .breadcrumb.breadcrumb-list h1 {
+            font-size: 26px;
+        }
+    }
 </style>

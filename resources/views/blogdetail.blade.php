@@ -73,11 +73,11 @@
                     <!-- /Blog -->
                 </div>
 
-                <aside class="col-sm-12 col-md-12 col-lg-4">
+                <aside class="col-sm-12 col-md-12 col-lg-4 blog-sidebar">
                     @if(isset($bcategoryDetail) && count($bcategoryDetail) > 0)
-                        <div class="card border-0 shadow-sm mb-4 rounded-3">
-                            <div class="card-body p-4">
-                                <h4 class="fw-bold mb-3 border-bottom pb-2">Categories</h4>
+                        <div class="blog-sidebar-card">
+                            <h4 class="border-bottom">Categories</h4>
+                            <div class="blog-sidebar-inner">
                                 <ul class="list-unstyled mb-0">
                                     @foreach($bcategoryDetail as $cat)
                                         @php $catCount = $totalBlogArray[$cat['bcategory_id']] ?? 0; @endphp
@@ -96,12 +96,12 @@
                     @endif
 
                     @if(isset($popularDetail) && count($popularDetail) > 0)
-                        <div class="card border-0 shadow-sm mb-4 rounded-3">
-                            <div class="card-body p-4">
-                                <h4 class="fw-bold mb-3 border-bottom pb-2">Popular Guides</h4>
+                        <div class="blog-sidebar-card">
+                            <h4 class="border-bottom">Popular Guides</h4>
+                            <div class="blog-sidebar-inner">
                                 <ul class="list-unstyled mb-0">
                                     @foreach($popularDetail as $pop)
-                                        <li class="mb-2 pb-2 border-bottom">
+                                        <li class="{{ !$loop->last ? 'mb-2 pb-2 border-bottom' : 'mb-0' }}">
                                             <a href="{{ url('/blogs/' . $pop['blog_slug']) }}" class="text-dark fw-semibold text-decoration-none d-block" style="font-size: 14px; line-height: 1.4;">
                                                 {{ $pop['blog_title'] }}
                                             </a>
@@ -113,17 +113,17 @@
                     @endif
 
                     @if(isset($recentDetail) && count($recentDetail) > 0)
-                        <div class="card border-0 shadow-sm rounded-3">
-                            <div class="card-body p-4">
-                                <h4 class="fw-bold mb-3 border-bottom pb-2">Recent Articles</h4>
+                        <div class="blog-sidebar-card mb-0">
+                            <h4 class="border-bottom">Recent Articles</h4>
+                            <div class="blog-sidebar-inner">
                                 @foreach($recentDetail as $rec)
-                                    <div class="d-flex align-items-center gap-3 mb-3">
+                                    <div class="d-flex align-items-center gap-3 {{ !$loop->last ? 'mb-3 pb-3 border-bottom' : 'mb-0' }}">
                                         @if(!empty($rec['blog_image']) && file_exists(public_path('/uploads/blog/' . $rec['blog_image'])))
                                             <a href="{{ url('/blogs/' . $rec['blog_slug']) }}" class="flex-shrink-0">
                                                 <img src="{{ asset('/uploads/blog/' . $rec['blog_image']) }}" alt="{{ $rec['blog_title'] }}" class="rounded object-fit-cover" style="width: 72px; height: 52px;" loading="lazy">
                                             </a>
                                         @endif
-                                        <div class="min-w-0">
+                                        <div style="min-width: 0; flex: 1;">
                                             <a href="{{ url('/blogs/' . $rec['blog_slug']) }}" class="text-dark fw-semibold text-decoration-none d-block" style="font-size: 13px; line-height: 1.35;">
                                                 {{ \Illuminate\Support\Str::limit($rec['blog_title'], 60) }}
                                             </a>
@@ -149,4 +149,30 @@
             });
         });
     </script>
+    <style>
+        .blog-sidebar-card {
+            background: #ffffff;
+            padding: 24px;
+            margin-bottom: 20px;
+            border: 1px solid #edf1f5;
+            border-radius: 12px;
+            box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
+        }
+        .blog-sidebar-card h4.border-bottom {
+            margin: 0 0 20px 0;
+            padding: 0 0 16px 0;
+            border-bottom: 1px solid #EAEDF0 !important;
+            font-weight: 700;
+            color: #192335;
+        }
+        .blog-sidebar-inner {
+            border: 1px solid #EAEDF0;
+            border-radius: 10px;
+            padding: 16px;
+            background: #ffffff;
+        }
+        .blog-sidebar-inner a:hover {
+            color: #0d6e7a !important;
+        }
+    </style>
 @endsection
