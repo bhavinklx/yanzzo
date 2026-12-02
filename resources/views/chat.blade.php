@@ -2,7 +2,10 @@
 @section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
+@section('page-css')
+<link rel="stylesheet" href="{{ \App\Helpers\SiteHelper::versionedAsset('css/chat.css') }}">
+@endsection
 @section('content')
     <!-- Breadcrumb -->
     @if($pagesDetail->page_image!='' && file_exists(public_path('/uploads/pages/'.$pagesDetail->page_image)))
@@ -11,7 +14,7 @@
         @endphp
     @else
         @php
-            $pageBanner = 'image/innerbanner.jpg';
+            $pageBanner = asset('image/innerbanner.jpg');
         @endphp
     @endif
     <div class="breadcrumb breadcrumb-list mb-0" style="background-image: url({{ $pageBanner }});">
@@ -26,54 +29,7 @@
     <!-- /Breadcrumb -->
 
     <!-- Dashboard Menu -->
-    <div class="dashboard-section coach-dash-section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="dashboard-menu coaurt-menu-dash text-center">
-                        <ul>
-                            <li>
-                                <a href="{{ url('/my-account') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/profile-icon.svg') }}') }}" alt="Profile Setting" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Profile Setting</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/seller-inquiry') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/u_plus-square.svg') }}') }}" alt="Seller Inquiries" style="margin-bottom: 0; margin-right: 10px; width: 22px;">
-                                    <span style="display: inline-block; font-weight: 600;">Sell Your Machine</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/my-listing') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-list" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">My Machines</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/chat') }}" class="active d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-message-square" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">Messages</span>
-                                    @php
-                                        $unreadDashboard = \App\Models\Chat::where('receiver_id', Session::get('customer_id'))->where('is_read', false)->count();
-                                    @endphp
-                                    @if($unreadDashboard > 0)
-                                        <span class="badge badge-danger rounded-circle ms-2" style="background: #ff4d4d; font-size: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;">{{ $unreadDashboard }}</span>
-                                    @endif
-                                </a>
-                            </li>
-                            <li>
-                                <a href="javascript: void (0)" onclick="return logout()" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/wallet-icon.svg') }}') }}" alt="Logout" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Logout</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('layouts.customer-dashboard-menu', ['activeTab' => 'chat'])
     <!-- /Dashboard Menu -->
 
     <!-- Page Content -->
@@ -246,20 +202,19 @@ $(document).ready(function() {
     setInterval(updateSidebarStatus, 10000);
     updateSidebarStatus();
 
-    // Enable pusher logging
-    Pusher.logToConsole = true;
-
-    var pusher = new Pusher('3895b457e494ad4f2faa', {
-      cluster: 'ap2'
+    // Initialize private Pusher channel scoped to the logged-in customer
+    var pusher = new Pusher(@json(config('broadcasting.connections.pusher.key')), {
+        cluster: @json(config('broadcasting.connections.pusher.options.cluster', 'ap2')),
+        channelAuthorization: {
+            endpoint: "{{ route('chat.pusher-auth') }}",
+            headers: {
+                'X-CSRF-TOKEN': "{{ csrf_token() }}"
+            }
+        }
     });
 
-    pusher.connection.bind('connected', function() {
-      console.log('Pusher connected!');
-    });
-
-    var channel = pusher.subscribe('my-channel');
+    var channel = pusher.subscribe('private-chat.' + currentUserId);
     channel.bind('my-event', function(data) {
-        console.log('Pusher message received', data);
         let msg = data.chat;
         
         // Reset timer if we are in this conversation
@@ -393,17 +348,25 @@ $(document).ready(function() {
         });
     }
 
+    function escapeChatHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text == null ? '' : String(text);
+        return div.innerHTML;
+    }
+
     function getMessageHtml(msg, img, isSent) {
         let time = new Date(msg.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true });
+        let safeMsg = escapeChatHtml(msg.message);
+        let safeImg = escapeChatHtml(img);
         if (isSent) {
             return `
                 <li class="media sent">
                     <div class="avatar">
-                        <img src="${img}" alt="User" class="avatar-img rounded-circle">
+                        <img src="${safeImg}" alt="User" class="avatar-img rounded-circle">
                     </div>
                     <div class="media-body">
                         <div class="msg-box">
-                            <div class="msg-text">${msg.message}</div>
+                            <div class="msg-text">${safeMsg}</div>
                             <div class="msg-footer">
                                 <span class="msg-time">${time}</span>
                                 <span class="msg-status ${msg.is_read ? 'read' : ''}"><i class="fa-solid fa-check-double"></i></span>
@@ -415,11 +378,11 @@ $(document).ready(function() {
             return `
                 <li class="media received">
                     <div class="avatar">
-                        <img src="${img}" alt="User" class="avatar-img rounded-circle">
+                        <img src="${safeImg}" alt="User" class="avatar-img rounded-circle">
                     </div>
                     <div class="media-body">
                         <div class="msg-box">
-                            <div class="msg-text">${msg.message}</div>
+                            <div class="msg-text">${safeMsg}</div>
                             <div class="msg-footer">
                                 <span class="msg-time">${time}</span>
                             </div>

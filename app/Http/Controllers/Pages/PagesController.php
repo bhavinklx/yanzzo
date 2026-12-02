@@ -54,6 +54,7 @@ class PagesController extends Controller
 
         $pages = new Pages();
         $this->saveUpdateData($pages, $request);
+        \App\Helpers\SiteHelper::clearSiteCache();
 
         Session::flash('successMsg', 'Page added successfully');
         return response()->json(['redirect_url' => route('pages-list')]);
@@ -73,6 +74,7 @@ class PagesController extends Controller
 
         $pages = Pages::findOrFail($request->page_id);
         $this->saveUpdateData($pages, $request, true);
+        \App\Helpers\SiteHelper::clearSiteCache();
 
         Session::flash('successMsg', 'Page updated successfully');
         return response()->json(['redirect_url' => route('pages-list')]);
@@ -95,6 +97,7 @@ class PagesController extends Controller
         if (!empty($request->all()))
         {
             Pages::where('page_id', $request->page_id)->update(["page_status" => $request->status]);
+            \App\Helpers\SiteHelper::clearSiteCache();
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0){
@@ -112,6 +115,7 @@ class PagesController extends Controller
         if (!empty($request->all()))
         {
             Pages::where('page_id', $request->page_id)->update(["page_header_status" => $request->status]);
+            \App\Helpers\SiteHelper::clearSiteCache();
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0){
@@ -129,6 +133,7 @@ class PagesController extends Controller
         if (!empty($request->all()))
         {
             Pages::where('page_id', $request->page_id)->update(["page_footer_status" => $request->status]);
+            \App\Helpers\SiteHelper::clearSiteCache();
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0){
@@ -146,6 +151,7 @@ class PagesController extends Controller
                 }
             }
         }
+        \App\Helpers\SiteHelper::clearSiteCache();
         echo 'Pages order changed successfully.';
     }
 
@@ -155,6 +161,7 @@ class PagesController extends Controller
         $this->deleteFile($pages->page_image);
 
         $pages->delete();
+        \App\Helpers\SiteHelper::clearSiteCache();
         return response('Pages deleted successfully.');
     }
 

@@ -208,6 +208,7 @@ class BlogController extends Controller
         }
 
         $blog->fill([
+            'bcategory_id'              => $request->bcategory_id,
             'blog_title'                => $request->blog_title,
             'blog_slug'                 => $request->blog_slug,
             'blog_date'                 => date('Y-m-d',strtotime($request->blog_date)),

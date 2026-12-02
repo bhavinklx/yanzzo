@@ -8,14 +8,11 @@
 <link rel="stylesheet" href="{{ url('plugins/fontawesome/css/all.min.css') }}">
 <!-- Feathericon CSS -->
 <link rel="stylesheet" href="{{ url('css/feather.css') }}">
-<link rel="stylesheet" href="{{ url('css/style.css?v=') . time() }}">
-<link rel="stylesheet" href="{{ url('css/chat.css?v=') . time() }}">
+<link rel="stylesheet" href="{{ \App\Helpers\SiteHelper::versionedAsset('css/style.css') }}">
 <link rel="stylesheet" type="text/css" href="{{ url('build/css/intlTelInput.css') }}">
-<link rel="stylesheet" type="text/css" href="{{ url('build/css/demo.css') }}">
-<link rel="stylesheet" href="{{ url('assets/vendor/dropzone/dropzone.min.css') }}">
-<!-- jQuery -->
+<!-- jQuery & Bootstrap -->
 <script src="{{ url('js/jquery-3.7.1.min.js') }}"></script>
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url('js/bootstrap.bundle.min.js') }}"></script>
 
 <style>
     /* Global Form Styling matched to Seller Inquiry */
@@ -162,7 +159,6 @@
         color: #2d4487 !important;
         font-weight: 700 !important;
         border-radius: 50px !important;
-        /*height: 40px !important;*/
         width: 155px !important;
         display: inline-flex !important;
         align-items: center !important;
@@ -170,7 +166,6 @@
         text-transform: uppercase;
         font-size: 13px !important;
         transition: all 0.3s ease;
-        /*padding: 0 !important;*/
         box-shadow: none !important;
         text-decoration: none !important;
         gap: 8px !important;
@@ -190,7 +185,6 @@
         text-align: left;
         pointer-events: auto !important;
     }
-    /* Bridge the gap between button and menu to prevent closing on hover */
     .user-header-menu::before {
         content: "";
         position: absolute;

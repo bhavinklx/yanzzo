@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\SiteHelper;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
@@ -17,26 +17,16 @@ use App\Models\Product;
 use App\Models\Testimonial;
 use App\Models\Sponsor;
 use App\Models\Contact;
-use App\Models\Setting;
 use App\Models\Service;
 use App\Models\State;
-use App\Models\City;
 use App\Models\Favourite;
 use PHPMailer\PHPMailer\PHPMailer;
-use PHPMailer\PHPMailer\SMTP;
-use PHPMailer\PHPMailer\Exception;
 
 class HomeController extends Controller
 {
     function __construct()
     {
-        date_default_timezone_set('Asia/Kolkata');
-        $settingDetail = Setting::get()->toArray();
-        for ($s = 0; $s < count($settingDetail); $s++) {
-            if (!defined($settingDetail[$s]['setting_name'])) {
-                define($settingDetail[$s]['setting_name'], $settingDetail[$s]['setting_value']);
-            }
-        }
+        SiteHelper::loadSettings();
     }
 
     public function index()
@@ -86,25 +76,22 @@ class HomeController extends Controller
 
     public function page($slug)
     {
-        try {
-            $pagesDetail = Pages::where('page_slug', trim($slug))->firstOrFail();
-            if (!$pagesDetail) {
-                return redirect('/404');
-            }
-            return view('page', compact('pagesDetail'));
-        } catch (\Exception $e) {
-            return redirect('/404');
+        $pagesDetail = Pages::where('page_slug', trim($slug))
+            ->where('page_status', '1')
+            ->first();
+        if (!$pagesDetail) {
+            abort(404);
         }
+        return view('page', compact('pagesDetail'));
     }
 
     public function contact()
     {
-        try {
-            $pagesDetail = Pages::findOrFail(5);
-            return view('contact', compact('pagesDetail'));
-        } catch (\Exception $e) {
-            return redirect('/404');
+        $pagesDetail = Pages::find(5);
+        if (!$pagesDetail) {
+            abort(404);
         }
+        return view('contact', compact('pagesDetail'));
     }
 
     public function contact_insert(Request $request)
@@ -112,30 +99,55 @@ class HomeController extends Controller
         try {
             $pagesDetail = Pages::firstWhere('page_id', 5);
             if (!$pagesDetail) {
-                return redirect('/404');
+                return response('wrong', 404);
             }
+
+            $validator = Validator::make($request->all(), [
+                'fname' => 'required|string|max:80',
+                'lname' => 'required|string|max:80',
+                'email' => 'required|email|max:255',
+                'mobile' => 'required|digits_between:7,15',
+                'subject' => 'required|string|max:200',
+                'message' => 'required|string|max:2000',
+            ]);
+            if ($validator->fails()) {
+                return response('wrong', 422);
+            }
+
+            $fullName = ucwords(strtolower(strip_tags(trim($request->fname)))) . ' ' . ucwords(strtolower(strip_tags(trim($request->lname))));
+            $email = strtolower(trim($request->email));
+            $mobile = trim($request->mobile);
+            $subject = strip_tags(trim($request->subject));
+            $userMessage = strip_tags(trim($request->message));
+
             $lastOrder = Contact::orderBy('contact_order', 'DESC')->first();
             Contact::create([
-                'contact_name' => ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname'])),
-                'contact_email' => strtolower($_POST['email']),
-                'contact_country' => $_POST['country'],
-                'contact_prefix' => $_POST['prefix'],
-                'contact_mobile' => $_POST['mobile'],
-                'contact_subject' => $_POST['subject'],
-                'contact_message' => $_POST['message'],
+                'contact_name' => $fullName,
+                'contact_email' => $email,
+                'contact_country' => strip_tags((string) $request->country),
+                'contact_prefix' => strip_tags((string) $request->prefix),
+                'contact_mobile' => $mobile,
+                'contact_subject' => $subject,
+                'contact_message' => $userMessage,
                 'contact_ip' => $request->ip(),
                 'contact_order' => (!empty($lastOrder)) ? $lastOrder->contact_order + 1 : 1,
                 'contact_status' => '1',
                 'created_at' => date('Y-m-d H:i:s'),
             ]);
 
+            $escapedName = e($fullName);
+            $escapedEmail = e($email);
+            $escapedMobile = e($mobile);
+            $escapedSubject = e($subject);
+            $escapedMsg = nl2br(e($userMessage));
+
             $fromName = 'Yanzzo';
-            $subjectUser = "Thank You for reaching out: Yanzzo is here to help !";
-            $subjectAdmin = "New Inquiry from Yanzzo By " . ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname']));
+            $subjectUser = 'Thank You for reaching out: Yanzzo is here to help !';
+            $subjectAdmin = 'New Inquiry from Yanzzo By ' . $fullName;
 
             $messageHeaderUser =
                 "<tr>
-                        <td style='font-size:15px'>Hello " . ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname'])) . ",</td>
+                        <td style='font-size:15px'>Hello {$escapedName},</td>
                     </tr>
                     <tr>
                         <td style='font-size:15px'>Thank you for reaching out to us.<br>We appreciate your interest in Yanzzo. Our team is currently reviewing your inquiry and we will get back to you shortly.<br>If you have any urgent questions or concerns, feel free to contact us directly at <a href='tel:919509914499'>+91 950 991 4499</a>.</td>
@@ -146,7 +158,7 @@ class HomeController extends Controller
                         <td style='font-size:15px'>Dear Administrator,</td>
                     </tr>
                     <tr>
-                        <td style='font-size:15px'>" . ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname'])) . " submitted contact form from website.</td>
+                        <td style='font-size:15px'>{$escapedName} submitted contact form from website.</td>
                     </tr>
                     <tr>
                         <td style='font-size:15px'>Details are below</td>
@@ -158,8 +170,7 @@ class HomeController extends Controller
                             <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
                             <tr>
                                 <td width=\"150\"><strong>Full Name: </strong></td>
-                                <!--<td>&nbsp;</td>-->
-                                <td align=\"left\" valign=\"top\">" . ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname'])) . "</td>
+                                <td align=\"left\" valign=\"top\">{$escapedName}</td>
                             </tr>
                             </table>
                         </td>
@@ -169,8 +180,7 @@ class HomeController extends Controller
                             <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
                             <tr>
                                 <td width=\"150\"><strong>Mobile: </strong></td>
-                               <!-- <td>&nbsp;</td>-->
-                                <td align=\"left\" valign=\"top\">" . $_POST['mobile'] . "</td>
+                                <td align=\"left\" valign=\"top\">{$escapedMobile}</td>
                             </tr>
                             </table>
                         </td>
@@ -180,8 +190,7 @@ class HomeController extends Controller
                             <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
                             <tr>
                                 <td width=\"150\"><strong>Email: </strong></td>
-                               <!-- <td>&nbsp;</td>-->
-                                <td align=\"left\" valign=\"top\">" . $_POST['email'] . "</td>
+                                <td align=\"left\" valign=\"top\">{$escapedEmail}</td>
                             </tr>
                             </table>
                         </td>
@@ -191,8 +200,7 @@ class HomeController extends Controller
                             <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
                             <tr>
                                 <td width=\"150\"><strong>Subject: </strong></td>
-                               <!-- <td>&nbsp;</td>-->
-                                <td align=\"left\" valign=\"top\">" . $_POST['subject'] . "</td>
+                                <td align=\"left\" valign=\"top\">{$escapedSubject}</td>
                             </tr>
                             </table>
                         </td>
@@ -202,8 +210,7 @@ class HomeController extends Controller
                             <table width=\"100%\" border=\"0\" cellspacing=\"0\" cellpadding=\"0\">
                             <tr>
                                 <td width=\"150\"><strong>Message: </strong></td>
-                                <!--<td>&nbsp;</td>-->
-                                <td align=\"left\" valign=\"top\">" . $_POST['message'] . "</td>
+                                <td align=\"left\" valign=\"top\">{$escapedMsg}</td>
                             </tr>
                             </table>
                         </td>
@@ -224,23 +231,21 @@ class HomeController extends Controller
                         <td style='font-size:15px'>Yanzzo Team.</td>
                     </tr>";
 
-            //mail sent to user
-            $this->sendMail(FROM_EMAIL, $_POST['email'], $fromName, ucwords(strtolower($_POST['fname'])) . ' ' . ucwords(strtolower($_POST['lname'])), $subjectUser, $messageHeaderUser . $message . $messageFooterUser);
+            $fromEmail = defined('FROM_EMAIL') ? FROM_EMAIL : (config('mail.from.address') ?: 'no-reply@yanzzo.com');
+            $this->sendMail($fromEmail, $email, $fromName, $fullName, $subjectUser, $messageHeaderUser . $message . $messageFooterUser);
 
-            //mail sent to admin
-            if (ADMIN_EMAIL != "") {
-                $this->sendMail(FROM_EMAIL, ADMIN_EMAIL, $fromName, '', $subjectAdmin, $messageHeaderAdmin . $message . $messageFooterAdmin);
+            if (defined('ADMIN_EMAIL') && ADMIN_EMAIL != '') {
+                $this->sendMail($fromEmail, ADMIN_EMAIL, $fromName, '', $subjectAdmin, $messageHeaderAdmin . $message . $messageFooterAdmin);
             }
             return 'success';
         } catch (\Exception $e) {
-            // Log error for debugging
             Log::error('Contact Form Error: ', [
                 'message' => $e->getMessage(),
                 'file' => $e->getFile(),
                 'line' => $e->getLine()
             ]);
 
-            return redirect('/404');
+            return response('wrong', 500);
         }
     }
 
@@ -249,12 +254,8 @@ class HomeController extends Controller
         try {
             //print_r($request->all()); die;
             //Start Pagination
-            $pageno = 1;
+            $pageno = max(1, (int) $request->input('page', 1));
             $limit = 9;
-            $start = 0;
-            if (isset($request['page']) && $request['page'] != '') {
-                $pageno = $request['page'];
-            }
             $start = ($pageno - 1) * $limit;
             $pagecount = $limit * $pageno;
             //End Pagination
@@ -262,61 +263,69 @@ class HomeController extends Controller
             $bcategoryNameArray = [];
             $pagesDetail = Pages::firstWhere('page_id', 4);
             if (!$pagesDetail) {
-                return redirect('/404');
+                abort(404);
             }
-            $bcategoryDetail = Bcategory::get(['bcategory_id', 'bcategory_title'])->toArray();
+            $bcategoryDetail = Bcategory::where('bcategory_status', '1')
+                ->orderBy('bcategory_order')
+                ->get(['bcategory_id', 'bcategory_title', 'bcategory_slug'])
+                ->toArray();
             for ($b = 0; $b < count($bcategoryDetail); $b++) {
                 $bcategoryNameArray[$bcategoryDetail[$b]['bcategory_id']] = $bcategoryDetail[$b]['bcategory_title'];
             }
-            //get category wise blog
-            if (isset($request['act']) && $request['act'] == 'load_blog') {
-                //get all blog
-                $blogDetail = Blog::where('blog_status', '1')->orderBy('blog_order', 'DESC')->skip($start)->take($limit)->get()->toArray();
-                if (is_array($blogDetail) && count($blogDetail) > 0) {
-                    for ($b = 0; $b < count($blogDetail); $b++) { ?>
-                        <div class="col-12 col-sm-12 col-md-6 col-lg-4">
-                            <!-- Blog -->
-                            <div class="featured-venues-item">
-                                <div class="listing-item">
-                                    <div class="listing-img">
-                                        <a href="<?= url('/' . $pagesDetail->page_slug . '/' . $blogDetail[$b]['blog_slug']); ?>">
-                                            <img src="<?= asset('/uploads/blog/' . $blogDetail[$b]['blog_image']); ?>" class="img-fluid"
-                                                alt="<?= $blogDetail[$b]['blog_title']; ?>">
-                                        </a>
-                                    </div>
-                                    <div class="listing-content news-content">
-                                        <div class="listing-venue-owner">
-                                            <div class="navigation">
-                                                <i class="feather-calendar"></i> <?= date('d M, Y', strtotime($blogDetail[$b]['blog_date'])); ?>
-                                            </div>
-                                        </div>
-                                        <h3 class="listing-title blog-title">
-                                            <a
-                                                href="<?= url('/' . $pagesDetail->page_slug . '/' . $blogDetail[$b]['blog_slug']); ?>"><?= $blogDetail[$b]['blog_title']; ?></a>
-                                        </h3>
-                                        <div class="listing-button read-new text-center">
-                                            <span><a href="<?= url('/' . $pagesDetail->page_slug . '/' . $blogDetail[$b]['blog_slug']); ?>">5
-                                                    Min
-                                                    To Read</a></span>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                            <!-- /Blog -->
-                        </div>
-                    <?php }
+
+            $bcategorySlug = trim((string) $request->input('category', ''));
+            $selectedCatId = null;
+            if ($bcategorySlug !== '') {
+                $selectedCatId = Bcategory::where('bcategory_slug', $bcategorySlug)
+                    ->where('bcategory_status', '1')
+                    ->value('bcategory_id');
+            }
+
+            $blogQuery = Blog::where('blog_status', '1')
+                ->when($selectedCatId, function ($q) use ($selectedCatId) {
+                    $q->where('bcategory_id', $selectedCatId);
+                });
+
+            // Load paginated blog cards for AJAX "Load More"
+            if ($request->input('act') === 'load_blog') {
+                $blogDetail = (clone $blogQuery)->orderBy('blog_order', 'DESC')->skip($start)->take($limit)->get()->toArray();
+                $html = '';
+                foreach ($blogDetail as $post) {
+                    $postUrl = e(url('/' . $pagesDetail->page_slug . '/' . $post['blog_slug']));
+                    $postTitle = e($post['blog_title']);
+                    $postDate = e(date('d M, Y', strtotime($post['blog_date'])));
+                    $postCat = e($bcategoryNameArray[$post['bcategory_id']] ?? 'Guide');
+                    $postShort = e(\Illuminate\Support\Str::limit(strip_tags((string) ($post['blog_short_desc'] ?? '')), 110, '...'));
+                    $imgHtml = '';
+                    if (!empty($post['blog_image']) && is_file(public_path('/uploads/blog/' . $post['blog_image']))) {
+                        $imgSrc = e(asset('/uploads/blog/' . $post['blog_image']));
+                        $imgHtml = '<a href="' . $postUrl . '"><img src="' . $imgSrc . '" class="img-fluid" alt="' . $postTitle . '" loading="lazy"></a>';
+                    }
+                    $html .= '<div class="col-12 col-sm-12 col-md-6 col-lg-4 mb-4 d-flex">'
+                        . '<div class="featured-venues-item w-100"><div class="listing-item h-100 d-flex flex-column">'
+                        . '<div class="listing-img">' . $imgHtml . '</div>'
+                        . '<div class="listing-content news-content d-flex flex-column flex-grow-1">'
+                        . '<div class="listing-venue-owner d-flex justify-content-between align-items-center gap-2 mb-3">'
+                        . '<span class="badge rounded-pill" style="background: rgba(13,110,122,0.1); color: #0d6e7a; font-weight: 600; padding: 7px 14px; font-size: 12px; line-height: 1.2;">' . $postCat . '</span>'
+                        . '<div class="text-muted text-nowrap" style="font-size: 13px; display: inline-flex; align-items: center;"><i class="feather-calendar" style="margin-right: 6px;"></i>' . $postDate . '</div>'
+                        . '</div>'
+                        . '<h3 class="listing-title blog-title"><a href="' . $postUrl . '">' . $postTitle . '</a></h3>'
+                        . '<p class="text-muted small mb-3 flex-grow-1" style="line-height: 1.5;">' . $postShort . '</p>'
+                        . '<div class="listing-button read-new text-center mt-auto"><a href="' . $postUrl . '"><span>Read Article</span></a></div>'
+                        . '</div></div></div></div>';
                 }
-                exit;
+                return response($html);
             } else {
                 $bcategoryName = '';
-                //get all blog
-                $blogDetail = Blog::where('blog_status', '1')->orderBy('blog_order', 'DESC')->skip($start)->take($limit)->get()->toArray();
-                $rows = Blog::where('blog_status', '1')->count();
+                $blogDetail = (clone $blogQuery)->orderBy('blog_order', 'DESC')->skip($start)->take($limit)->get()->toArray();
+                $rows = (clone $blogQuery)->count();
 
                 return view('blog')->with([
                     'pagesDetail' => $pagesDetail,
                     'bcategoryName' => $bcategoryName,
                     'bcategoryNameArray' => $bcategoryNameArray,
+                    'bcategoryDetail' => $bcategoryDetail,
+                    'bcategorySlug' => $bcategorySlug,
                     'blogDetail' => $blogDetail,
                     'pagecount' => $pagecount,
                     'rows' => $rows,
@@ -324,7 +333,7 @@ class HomeController extends Controller
             }
         } catch (\Exception $e) {
             Log::error('Blog page error: ' . $e->getMessage());
-            return redirect('/404');
+            abort(404);
         }
     }
 
@@ -333,7 +342,7 @@ class HomeController extends Controller
         $bcategoryNameArray = $totalBlogArray = [];
         $pagesDetail = Pages::firstWhere('page_id', 4);
         if (!$pagesDetail) {
-            return redirect('/404');
+            abort(404);
         }
         $bcategoryDetail = Bcategory::get(['bcategory_id', 'bcategory_title', 'bcategory_slug'])->toArray();
         for ($b = 0; $b < count($bcategoryDetail); $b++) {
@@ -347,7 +356,10 @@ class HomeController extends Controller
             $totalBlogArray[$totalBlog[$t]['bcategory_id']] = $totalBlog[$t]['total_blog'];
         }
 
-        $blogDetail = Blog::where('blog_slug', trim($slug))->first();
+        $blogDetail = Blog::where('blog_slug', trim($slug))->where('blog_status', '1')->first();
+        if (!$blogDetail) {
+            abort(404);
+        }
         $popularDetail = Blog::where(['blog_status' => '1', 'blog_popular_status' => '1'])->orderBy('blog_order', 'DESC')->take(6)->get(['blog_title', 'blog_slug'])->toArray();
         $recentDetail = Blog::where('blog_status', '1')->where('blog_id', '<>', $blogDetail->blog_id)->orderBy('blog_order', 'DESC')->take(3)->get(['blog_title', 'blog_slug', 'blog_image'])->toArray();
         return view('blogdetail')->with([
@@ -382,40 +394,46 @@ class HomeController extends Controller
             if (!empty($categorySlug)) {
                 $categoryId = Category::where('category_slug', trim($categorySlug))->value('category_id');
                 if (!$categoryId) {
-                    return redirect('/404');
+                    abort(404);
                 }
                 $query->where('category_id', $categoryId);
             }
             if (!empty($subcategorySlug)) {
                 $subcategoryId = Category::where('category_slug', trim($subcategorySlug))->value('category_id');
                 if (!$subcategoryId) {
-                    return redirect('/404');
+                    abort(404);
                 }
                 $query->where('subcategory_id', $subcategoryId);
             }
 
-            // Apply keyword search
+            // Shared keyword search closure reused across catalog & faceted location counts
             $keyword = $request->q;
-            if (!empty($keyword)) {
-                $query->where(function ($q) use ($keyword) {
-                    $q->where('product_title', 'like', '%' . $keyword . '%')
+            $applyKeywordFilter = function ($q, bool $includeLocation = false) use ($keyword) {
+                $q->where(function ($sub) use ($keyword, $includeLocation) {
+                    $sub->where('product_title', 'like', '%' . $keyword . '%')
                         ->orWhere('product_model', 'like', '%' . $keyword . '%')
                         ->orWhere('product_short_desc', 'like', '%' . $keyword . '%')
                         ->orWhere('product_desc', 'like', '%' . $keyword . '%')
                         ->orWhere('product_meta_keyword', 'like', '%' . $keyword . '%')
-                        ->orWhereHas('city', function ($q2) use ($keyword) {
-                            $q2->where('city_name', 'like', '%' . $keyword . '%');
-                        })
-                        ->orWhereHas('state', function ($q3) use ($keyword) {
-                            $q3->where('state_name', 'like', '%' . $keyword . '%');
-                        })
                         ->orWhereHas('category', function ($q4) use ($keyword) {
                             $q4->where('category_title', 'like', '%' . $keyword . '%');
                         })
                         ->orWhereHas('subCategory', function ($q5) use ($keyword) {
                             $q5->where('category_title', 'like', '%' . $keyword . '%');
                         });
+                    if ($includeLocation) {
+                        $sub->orWhereHas('city', function ($q2) use ($keyword) {
+                            $q2->where('city_name', 'like', '%' . $keyword . '%');
+                        })
+                        ->orWhereHas('state', function ($q3) use ($keyword) {
+                            $q3->where('state_name', 'like', '%' . $keyword . '%');
+                        });
+                    }
                 });
+            };
+
+            if (!empty($keyword)) {
+                $applyKeywordFilter($query, true);
             }
 
             // Apply state filter if location exists in query
@@ -441,8 +459,7 @@ class HomeController extends Controller
                 $query->orderBy('product_id', 'DESC');
             }
 
-            $productDetail = $query
-                ->paginate(9);
+            $productDetail = $query->paginate(9);
 
             // Ensure pagination links maintain params
             $productDetail->appends(array_filter([
@@ -471,72 +488,26 @@ class HomeController extends Controller
                 ->orderBy('category_order')
                 ->get();
 
-            $subcategoryDetail = Category::where('category_parent', '>', 0)
-                ->withCount([
-                    'product' => function ($q) {
-                        $q->where('product_status', '1');
-                    }
-                ])
-                ->having('product_count', '>', 0)
-                ->get();
+            $scopeFacetQuery = function ($q) use ($categoryId, $subcategoryId, $keyword, $applyKeywordFilter) {
+                $q->where('product_status', '1');
+                if (!empty($categoryId)) {
+                    $q->where('category_id', $categoryId);
+                }
+                if (!empty($subcategoryId)) {
+                    $q->where('subcategory_id', $subcategoryId);
+                }
+                if (!empty($keyword)) {
+                    $applyKeywordFilter($q, false);
+                }
+            };
 
             $stateDetail = State::where('state_status', '1')
-                ->withCount([
-                    'product' => function ($q) use ($categoryId, $subcategoryId, $keyword) {
-                        $q->where('product_status', '1');
-                        if (!empty($categoryId)) {
-                            $q->where('category_id', $categoryId);
-                        }
-                        if (!empty($subcategoryId)) {
-                            $q->where('subcategory_id', $subcategoryId);
-                        }
-                        if (!empty($keyword)) {
-                            $q->where(function ($q1) use ($keyword) {
-                                $q1->where('product_title', 'like', '%' . $keyword . '%')
-                                    ->orWhere('product_model', 'like', '%' . $keyword . '%')
-                                    ->orWhere('product_short_desc', 'like', '%' . $keyword . '%')
-                                    ->orWhere('product_desc', 'like', '%' . $keyword . '%')
-                                    ->orWhere('product_meta_keyword', 'like', '%' . $keyword . '%')
-                                    ->orWhereHas('category', function ($q4) use ($keyword) {
-                                        $q4->where('category_title', 'like', '%' . $keyword . '%');
-                                    })
-                                    ->orWhereHas('subCategory', function ($q5) use ($keyword) {
-                                        $q5->where('category_title', 'like', '%' . $keyword . '%');
-                                    });
-                            });
-                        }
-                    }
-                ])
+                ->withCount(['product' => $scopeFacetQuery])
                 ->having('product_count', '>', 0)
                 ->with([
-                    'cities' => function ($q) use ($categoryId, $subcategoryId, $keyword) {
+                    'cities' => function ($q) use ($scopeFacetQuery) {
                         $q->where('city_status', '1')
-                            ->withCount([
-                                'product' => function ($q2) use ($categoryId, $subcategoryId, $keyword) {
-                                    $q2->where('product_status', '1');
-                                    if (!empty($categoryId)) {
-                                        $q2->where('category_id', $categoryId);
-                                    }
-                                    if (!empty($subcategoryId)) {
-                                        $q2->where('subcategory_id', $subcategoryId);
-                                    }
-                                    if (!empty($keyword)) {
-                                        $q2->where(function ($q3) use ($keyword) {
-                                            $q3->where('product_title', 'like', '%' . $keyword . '%')
-                                                ->orWhere('product_model', 'like', '%' . $keyword . '%')
-                                                ->orWhere('product_short_desc', 'like', '%' . $keyword . '%')
-                                                ->orWhere('product_desc', 'like', '%' . $keyword . '%')
-                                                ->orWhere('product_meta_keyword', 'like', '%' . $keyword . '%')
-                                                ->orWhereHas('category', function ($q4) use ($keyword) {
-                                                    $q4->where('category_title', 'like', '%' . $keyword . '%');
-                                                })
-                                                ->orWhereHas('subCategory', function ($q5) use ($keyword) {
-                                                    $q5->where('category_title', 'like', '%' . $keyword . '%');
-                                                });
-                                        });
-                                    }
-                                }
-                            ])
+                            ->withCount(['product' => $scopeFacetQuery])
                             ->having('product_count', '>', 0)
                             ->orderBy('city_name');
                     }
@@ -548,7 +519,6 @@ class HomeController extends Controller
                 'pagesDetail',
                 'productDetail',
                 'categoryDetail',
-                'subcategoryDetail',
                 'categorySlug',
                 'subcategorySlug',
                 'stateDetail',
@@ -570,22 +540,30 @@ class HomeController extends Controller
                 return redirect('/404');
             }
 
-            $productDetail = Product::with(['category', 'subCategory', 'customer', 'pimages', 'city'])->where('product_slug', trim($slug))->first();
+            $productDetail = Product::with(['category', 'subCategory', 'customer', 'pimages', 'city'])
+                ->where('product_slug', trim($slug))
+                ->where('product_status', '1')
+                ->first();
             if (!$productDetail) {
-                return redirect('/404');
+                abort(404);
             }
 
             // Increment product view count
             $productDetail->increment('product_view');
 
+            // Avoid costly ORDER BY RAND() table scan; shuffle recent matching items in PHP
             $similarDetail = Product::with(['pimages', 'city'])->where('product_status', '1')
                 ->where('product_id', '<>', $productDetail->product_id)
-                ->where(function ($query) use ($productDetail) {
-                    $query->where('category_id', $productDetail->category_id)->where('subcategory_id', $productDetail->subcategory_id);
+                ->where('category_id', $productDetail->category_id)
+                ->when($productDetail->subcategory_id, function ($query) use ($productDetail) {
+                    $query->where('subcategory_id', $productDetail->subcategory_id);
                 })
-                ->inRandomOrder()
+                ->orderBy('product_id', 'DESC')
+                ->take(9)
+                ->get()
+                ->shuffle()
                 ->take(3)
-                ->get();
+                ->values();
 
             $isFavourite = false;
             if (Session::has('customer_id')) {
@@ -639,6 +617,21 @@ class HomeController extends Controller
 
         foreach ($categories as $item) {
             $suggestions[] = [
+                'type' => 'Category',
+                'text' => $item->text,
+            ];
+        }
+
+        // Subcategories
+        $subcategories = Category::where('category_status', '1')
+            ->where('category_parent', '>', 0)
+            ->where('category_title', 'like', '%' . $keyword . '%')
+            ->select('category_title as text')
+            ->limit(3)
+            ->get();
+
+        foreach ($subcategories as $item) {
+            $suggestions[] = [
                 'type' => 'Subcategory',
                 'text' => $item->text,
             ];
@@ -670,11 +663,7 @@ class HomeController extends Controller
 
     public function error404()
     {
-        $pagesDetail = Pages::where('page_id', 18)->first();
-        if (!$pagesDetail) {
-            return redirect('/404');
-        }
-        return view('404error')->with(['pagesDetail' => $pagesDetail]);
+        return response()->view('errors.404', [], 404);
     }
 
     public static function postMethod($url, $postFields)
@@ -684,7 +673,7 @@ class HomeController extends Controller
             curl_setopt($ch, CURLOPT_URL, $url);
             curl_setopt($ch, CURLOPT_HTTPHEADER, array(
                 'Content-Type: application/x-www-form-urlencoded',
-                'X-Api-Key: 09782EDC-9B15-4228-9E1D-C6E6FEC9FA97'
+                'X-Api-Key: ' . config('services.sms.api_key', ''),
             ));
             curl_setopt($ch, CURLOPT_CUSTOMREQUEST, 'POST');
             curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
@@ -694,8 +683,9 @@ class HomeController extends Controller
             curl_close($ch);
 
             return $response;
-        } catch (Exception $e) {
-            //echo "error in recording";
+        } catch (\Exception $e) {
+            Log::warning('postMethod error: ' . $e->getMessage());
+            return null;
         }
     }
 }

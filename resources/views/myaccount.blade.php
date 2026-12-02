@@ -1,8 +1,8 @@
 @extends("layouts.app")
-@section('title', $bcategoryName->bcategory_meta_title ?? $pagesDetail->page_meta_title)
-@section('keywords', $bcategoryName->bcategory_meta_keyword ?? $pagesDetail->page_meta_keyword)
-@section('description', $bcategoryName->bcategory_meta_desc ?? $pagesDetail->page_meta_desc)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
+@section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
+@section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
+@section('canonical', url()->current())
 @section("content")
     <!-- Breadcrumb -->
     @if($pagesDetail->page_image!='' && file_exists(public_path('/uploads/pages/'.$pagesDetail->page_image)))
@@ -11,7 +11,7 @@
         @endphp
     @else
         @php
-            $pageBanner = 'image/innerbanner.jpg';
+            $pageBanner = asset('image/innerbanner.jpg');
         @endphp
     @endif
     <div class="breadcrumb breadcrumb-list mb-0" style="background-image: url({{ $pageBanner }});">
@@ -26,54 +26,7 @@
     <!-- /Breadcrumb -->
 
     <!-- Dashboard Menu -->
-    <div class="dashboard-section coach-dash-section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="dashboard-menu coaurt-menu-dash text-center">
-                        <ul>
-                            <li>
-                                <a href="{{ url('/my-account') }}" class="active d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/profile-icon.svg') }}') }}" alt="Profile Setting" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Profile Setting</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/seller-inquiry') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/u_plus-square.svg') }}') }}" alt="Seller Inquiries" style="margin-bottom: 0; margin-right: 10px; width: 22px;">
-                                    <span style="display: inline-block; font-weight: 600;">Sell Your Machine</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/my-listing') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-list" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">My Machines</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/chat') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-message-square" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">Messages</span>
-                                    @php
-                                        $unreadDashboard = \App\Models\Chat::where('receiver_id', Session::get('customer_id'))->where('is_read', false)->count();
-                                    @endphp
-                                    @if($unreadDashboard > 0)
-                                        <span class="badge badge-danger rounded-circle ms-2" style="background: #ff4d4d; font-size: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;">{{ $unreadDashboard }}</span>
-                                    @endif
-                                </a>
-                            </li>
-                            <li>
-                                <a href="javascript: void (0)" onclick="return logout()" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/wallet-icon.svg') }}') }}" alt="Logout" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Logout</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('layouts.customer-dashboard-menu', ['activeTab' => 'profile'])
     <!-- /Dashboard Menu -->
 
     <!-- Page Content -->
@@ -102,84 +55,48 @@
                         <div class="card ">
                             <form method="post" id="profileFrm" enctype="multipart/form-data">
                                 <div class="row">
-                                    {{--<div class="col-md-12">
-                                        <div class="file-upload-text">
-                                            <div class="file-upload">
-                                                @if ($customerDetail->customer_image!="" && file_exists(public_path('/uploads/customer/'.$customerDetail->customer_image)))
-                                                    <img src="{{ asset('/uploads/customer/'.$customerDetail->customer_image) }}" id="imagePreview" class="img-fluid" alt="Upload">
-                                                    <input type="hidden" name="old_image" value="{{ $customerDetail->customer_image }}">
-                                                @else
-                                                    <img src="{{ asset('image/img-icon.svg') }}') }}" id="imagePreview" class="img-fluid" alt="Upload">
-                                                    <p>Upload Photo</p>
-                                                @endif
-                                                <span>
-                                                    <i class="feather-edit-3"></i>
-                                                    <input type="file" id="customer_image" name="customer_image">
-                                                </span>
-                                            </div>
-                                            <h5>Upload a logo with a minimum size of 150 * 150 pixels (JPG, PNG, SVG).</h5>
-                                        </div>
-
-                                        <span class="badge bg-info"><i class="feather-check-square me-1"></i>Pending</span>
-                                    </div>--}}
                                     <div class="col-md-12">
                                         <div class="file-upload-text">
                                             <div class="d-flex justify-content-between align-items-center mt-2">
-                                                <label class="form-label">Image</label>
-                                                @if(isset($morderDetail))
-                                                    @php
-                                                        $style = $title = "";
-                                                        if (isset($morderDetail) && $morderDetail->membership_id==1) {
-                                                            $style  = 'background-color: #343a40 !important';
-                                                            $title  = $membershipNameArray[$morderDetail->membership_id];
-                                                        } else if (isset($morderDetail) && $morderDetail->membership_id==2) {
-                                                            $style  = 'background-color: #fb9678 !important';
-                                                            $title  = $membershipNameArray[$morderDetail->membership_id];
-                                                        } else if (isset($morderDetail) && $morderDetail->membership_id==3) {
-                                                            $style  = 'background-color: #e83e8c !important';
-                                                            $title  = $membershipNameArray[$morderDetail->membership_id];
-                                                        }
-                                                    @endphp
-                                                    <span class="badge" style="{{ $style }}">Membership: {{ $title }} <br>Expire on {{ date('d-m-Y', strtotime($morderDetail->msorder_end_date)) }}</span>
-                                                @endif
+                                                <label class="form-label" for="customer_image">Image</label>
                                             </div>
                                             <div class="file-upload">
                                                 @if ($customerDetail->customer_image!="" && file_exists(public_path('/uploads/customer/'.$customerDetail->customer_image)))
                                                     <img src="{{ asset('/uploads/customer/'.$customerDetail->customer_image) }}" id="imagePreview" class="img-fluid" alt="Upload">
                                                     <input type="hidden" name="old_image" value="{{ $customerDetail->customer_image }}">
                                                 @else
-                                                    <img src="{{ asset('image/img-icon.svg') }}') }}" id="imagePreview" class="img-fluid" alt="Upload">
+                                                    <img src="{{ asset('image/img-icon.svg') }}" id="imagePreview" class="img-fluid" alt="Upload">
                                                     <p>Upload Photo</p>
                                                 @endif
                                                 <span>
                                                     <i class="feather-edit-3"></i>
-                                                    <input type="file" id="customer_image" name="customer_image">
+                                                    <input type="file" id="customer_image" name="customer_image" accept="image/jpeg,image/png,image/webp">
                                                 </span>
                                             </div>
 
                                             <div class="d-flex justify-content-between align-items-center mt-2">
-                                                <h5 class="mb-0">Upload a logo with a minimum size of 150 * 150 pixels (JPG, PNG, SVG).</h5>
+                                                <h5 class="mb-0">Upload a photo with a minimum size of 150 * 150 pixels (JPG, PNG, WEBP).</h5>
                                             </div>
                                         </div>
                                     </div>
 
                                     <div class="col-lg-6 col-md-6">
                                         <div class="input-space">
-                                            <label for="name" class="form-label">Name</label>
+                                            <label for="customer_name" class="form-label">Name</label>
                                             <input type="text" class="form-control" id="customer_name" name="customer_name" placeholder="Enter Name" value="{{ $customerDetail->customer_name }}">
                                         </div>
                                         <div id="msg_customer_name"></div>
                                     </div>
                                     <div class="col-lg-6 col-md-6">
                                         <div class="input-space">
-                                            <label for="name" class="form-label">Email</label>
+                                            <label for="customer_email" class="form-label">Email</label>
                                             <input type="email" class="form-control" id="customer_email" name="customer_email" placeholder="Enter Email Address" value="{{ $customerDetail->customer_email }}" readonly>
                                         </div>
                                         <div id="msg_customer_email"></div>
                                     </div>
                                     <div class="col-lg-6 col-md-6">
                                         <div class="input-space">
-                                            <label for="name" class="form-label">Phone Number</label>
+                                            <label for="customer_mobile" class="form-label">Phone Number</label>
                                             <input type="text" class="form-control" id="customer_mobile" name="customer_mobile" placeholder="Enter Phone Number" value="{{ $customerDetail->customer_mobile }}" readonly>
                                         </div>
                                         <div id="msg_customer_mobile"></div>

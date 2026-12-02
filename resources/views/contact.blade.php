@@ -2,7 +2,7 @@
 @section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 @section("content")
     <!-- Breadcrumb -->
     @if($pagesDetail->page_image!='' && file_exists(public_path('uploads/pages/'.$pagesDetail->page_image)))
@@ -75,26 +75,25 @@
         </section>
         <section class="section dull-bg">
             <div class="container">
-                <h2 class="text-center mb-40">Reach out to us and let's smash your inquiries
-                </h2>
+                <h2 class="text-center mb-40">Send us a message and our machinery specialists will assist you</h2>
                 <form class="contact-us">
                     <div id="contactForm">
                         <div class="row">
                             <div class="col-12 col-sm-12 col-md-6 mb-3">
                                 <div class="input-space mb-0">
-                                    <label for="first-name" class="form-label">First Name <label class="text-danger">*</label></label>
+                                    <label for="contact_fname" class="form-label">First Name <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" id="contact_fname" name="contact_fname" placeholder="Enter First Name">
                                 </div>
                             </div>
                             <div class="col-12 col-sm-12 col-md-6 mb-3">
                                 <div class="input-space mb-0">
-                                    <label for="last-name" class="form-label">Last Name <label class="text-danger">*</label></label>
+                                    <label for="contact_lname" class="form-label">Last Name <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" id="contact_lname" name="contact_lname" placeholder="Enter Last Name">
                                 </div>
                             </div>
                             <div class="col-12 col-sm-12 col-md-6 mb-3">
                                 <div class="input-space mb-0">
-                                    <label for="e-mail" class="form-label">Email <label class="text-danger">*</label></label>
+                                    <label for="contact_email" class="form-label">Email <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" id="contact_email" name="contact_email" placeholder="Enter Email Address">
                                 </div>
                             </div>
@@ -102,7 +101,7 @@
                                 <div class="input-space mb-0">
                                     <input class="country" type="hidden" id="country" name="country">
                                     <input class="prefix" type="hidden" id="prefix" name="prefix">
-                                    <label for="phone" class="form-label">Phone Number <label class="text-danger">*</label></label>
+                                    <label for="contact_mobile" class="form-label">Phone Number <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control allownumericwithoutdecimal mobile" id="contact_mobile" name="contact_mobile" maxlength="10" placeholder="Enter Phone Number">
                                 </div>
                             </div>
@@ -110,14 +109,14 @@
                         <div class="row">
                             <div class="col-12 mb-3">
                                 <div class="input-space mb-0">
-                                    <label for="subject" class="form-label">Subject <label class="text-danger">*</label></label>
+                                    <label for="contact_subject" class="form-label">Subject <span class="text-danger">*</span></label>
                                     <input type="text" class="form-control" id="contact_subject" name="contact_subject" placeholder="Enter Subject">
                                 </div>
                             </div>
                         </div>
                         <div class="col-12 mb-3">
                             <div class="input-space mb-0">
-                                <label for="comments" class="form-label">Comments <label class="text-danger">*</label></label>
+                                <label for="contact_message" class="form-label">Comments <span class="text-danger">*</span></label>
                                 <textarea class="form-control" id="contact_message" name="contact_message" rows="3" placeholder="Enter Comments"></textarea>
                             </div>
                         </div>

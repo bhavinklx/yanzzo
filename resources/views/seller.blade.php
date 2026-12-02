@@ -5,6 +5,7 @@
 @section('canonical', url('/seller-inquiry'))
 
 @section('page-css')
+<link rel="stylesheet" href="{{ url('assets/vendor/dropzone/dropzone.min.css') }}">
 <style>
     /* Dropzone Custom Styling for Seller Machine Photos */
     #product-images-upload {
@@ -103,7 +104,7 @@
         @endphp
     @else
         @php
-            $pageBanner = 'image/innerbanner.jpg';
+            $pageBanner = asset('image/innerbanner.jpg');
         @endphp
     @endif
     <div class="breadcrumb breadcrumb-list mb-0" style="background-image: url({{ $pageBanner }});">
@@ -118,54 +119,7 @@
     <!-- /Breadcrumb -->
 
     <!-- Dashboard Menu -->
-    <div class="dashboard-section coach-dash-section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="dashboard-menu coaurt-menu-dash text-center">
-                        <ul>
-                            <li>
-                                <a href="{{ url('/my-account') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/profile-icon.svg') }}') }}" alt="Profile Setting" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Profile Setting</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/seller-inquiry') }}" class="active d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/u_plus-square.svg') }}') }}" alt="Seller Inquiries" style="margin-bottom: 0; margin-right: 10px; width: 22px;">
-                                    <span style="display: inline-block; font-weight: 600;">Sell Your Machine</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/my-listing') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-list" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">My Machines</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/chat') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-message-square" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">Messages</span>
-                                    @php
-                                        $unreadDashboard = \App\Models\Chat::where('receiver_id', Session::get('customer_id'))->where('is_read', false)->count();
-                                    @endphp
-                                    @if($unreadDashboard > 0)
-                                        <span class="badge badge-danger rounded-circle ms-2" style="background: #ff4d4d; font-size: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;">{{ $unreadDashboard }}</span>
-                                    @endif
-                                </a>
-                            </li>
-                            <li>
-                                <a href="javascript: void (0)" onclick="return logout()" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/wallet-icon.svg') }}') }}" alt="Logout" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Logout</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('layouts.customer-dashboard-menu', ['activeTab' => 'sell'])
     <!-- /Dashboard Menu -->
 
     <!-- Page Content -->
@@ -349,7 +303,9 @@
 @endsection
 
 @section('page-js')
+<script src="{{ url('assets/vendor/dropzone/dropzone.min.js') }}"></script>
 <script>
+Dropzone.autoDiscover = false;
 $(document).ready(function() {
     // Step Navigation
     window.goToStep = function(step) {
@@ -573,13 +529,17 @@ $(document).ready(function() {
                     
                     if (firstErrorField) {
                         var errorElement = $("#" + firstErrorField);
-                        // Check if error is in Step 1 but we are in Step 2
-                        if (firstErrorField == 'category_id' || firstErrorField == 'subcategory_id') {
+                        var needsStep1 = (firstErrorField == 'category_id' || firstErrorField == 'subcategory_id');
+                        if (needsStep1) {
                             goToStep(1);
                         }
-                        $('html, body').animate({
-                            scrollTop: errorElement.offset().top - 150
-                        }, 500);
+                        setTimeout(function() {
+                            if (errorElement.length && errorElement.is(':visible')) {
+                                $('html, body').animate({
+                                    scrollTop: errorElement.offset().top - 150
+                                }, 500);
+                            }
+                        }, needsStep1 ? 260 : 0);
                     }
                 } else if (response.redirect_url) {
                     window.location.href = response.redirect_url;

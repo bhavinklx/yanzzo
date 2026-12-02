@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Helpers\SiteHelper;
 use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Product;
@@ -11,7 +12,6 @@ use App\Models\State;
 use App\Models\City;
 use App\Models\Pimage;
 use App\Models\Pages;
-use App\Models\Setting;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Str;
@@ -20,13 +20,7 @@ class SellerController extends Controller
 {
     function __construct()
     {
-        date_default_timezone_set('Asia/Kolkata');
-        $settingDetail = Setting::get()->toArray();
-        for ($s = 0; $s < count($settingDetail); $s++) {
-            if (!defined($settingDetail[$s]['setting_name'])) {
-                define($settingDetail[$s]['setting_name'], $settingDetail[$s]['setting_value']);
-            }
-        }
+        SiteHelper::loadSettings();
     }
 
     public function index()
@@ -34,7 +28,7 @@ class SellerController extends Controller
         try {
             $pagesDetail = Pages::where('page_id', 11)->first();
             if (!$pagesDetail) {
-                return redirect()->route('404');
+                abort(404);
             }
             $categoryDetail = Category::where(["category_status" => "1", "category_parent" => "0"])->get();
             $stateDetail = State::where("country_id", 101)->where("state_status", "1")->orderBy("state_name")->get();
@@ -84,14 +78,14 @@ class SellerController extends Controller
                 'product_slug' => $this->generateUniqueSlug($product_title),
                 'product_date' => date('Y-m-d'), // Set current date as listing date
                 'product_short_desc' => Str::limit(strip_tags($request->product_desc), 250), // Auto-generate from description
-                'product_desc' => $request->product_desc,
-                'product_specification' => $request->product_specification,
+                'product_desc' => SiteHelper::sanitizeHtml($request->product_desc),
+                'product_specification' => SiteHelper::sanitizeHtml($request->product_specification),
                 'product_price' => $request->product_price,
-                'product_brand' => $request->product_brand,
-                'product_model' => $request->product_model,
-                'product_location' => $request->product_location,
-                'product_meta_title' => $product_title,
-                'product_meta_keyword' => $product_title,
+                'product_brand' => strip_tags($request->product_brand),
+                'product_model' => strip_tags($request->product_model),
+                'product_location' => strip_tags((string) $request->product_location),
+                'product_meta_title' => strip_tags($product_title),
+                'product_meta_keyword' => strip_tags($product_title),
                 'product_meta_desc' => Str::limit(strip_tags($request->product_desc), 160),
                 'product_listing_id' => $this->generateUniqueListingId(),
                 'product_order' => (!empty($lastOrder)) ? $lastOrder->product_order + 1 : 1,
@@ -101,17 +95,20 @@ class SellerController extends Controller
 
             $product->save();
 
+            $uploadedSessionFiles = Session::get('seller_uploaded_images', []);
             if ($request->product_images) {
                 foreach ($request->product_images as $image) {
-                    if ($image != "") {
+                    $cleanImage = basename((string) $image);
+                    if ($cleanImage !== '' && in_array($cleanImage, $uploadedSessionFiles, true)) {
                         $pimage = new Pimage();
                         $pimage->product_id = $product->product_id;
-                        $pimage->pimage_image = $image;
+                        $pimage->pimage_image = $cleanImage;
                         $pimage->created_at = date('Y-m-d H:i:s');
                         $pimage->save();
                     }
                 }
             }
+            Session::forget('seller_uploaded_images');
 
             Session::flash('successMsg', 'Machine listing submitted successfully and pending approval.');
             return response()->json(['status' => 'success', 'redirect_url' => url('/my-account')]);
@@ -157,6 +154,7 @@ class SellerController extends Controller
 
         try {
             $filename = $this->storeImage($request->file('file'));
+            Session::push('seller_uploaded_images', $filename);
 
             return response()->json([
                 'filename' => $filename
@@ -232,11 +230,31 @@ class SellerController extends Controller
 
     public function deleteImage(Request $request)
     {
-        if ($request->filename) {
-            $this->removeFile($request->filename);
-            return response()->json(['success' => true]);
+        if (!$request->filename) {
+            return response()->json(['success' => false, 'message' => 'Filename is required'], 400);
         }
-        return response()->json(['success' => false, 'message' => 'Filename is required'], 400);
+
+        $filename = basename((string) $request->filename);
+        $customerId = (int) Session::get('customer_id');
+        $sessionFiles = Session::get('seller_uploaded_images', []);
+
+        $ownsInSession = in_array($filename, $sessionFiles, true);
+        $ownsInDb = Pimage::where('pimage_image', $filename)
+            ->whereHas('product', function ($q) use ($customerId) {
+                $q->where('customer_id', $customerId);
+            })
+            ->exists();
+
+        if (!$ownsInSession && !$ownsInDb) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized file removal'], 403);
+        }
+
+        $this->removeFile($filename);
+        if ($ownsInSession) {
+            Session::put('seller_uploaded_images', array_values(array_diff($sessionFiles, [$filename])));
+        }
+
+        return response()->json(['success' => true]);
     }
 
     private function removeFile($filename)

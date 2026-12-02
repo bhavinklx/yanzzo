@@ -2,7 +2,7 @@
 @section('title', $pagesDetail->page_meta_title ?? 'My Listings')
 @section('keywords', $pagesDetail->page_meta_keyword ?? 'My Listings')
 @section('description', $pagesDetail->page_meta_desc ?? 'My Listings')
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 @section("content")
     <!-- Breadcrumb -->
     @if(isset($pagesDetail->page_image) && $pagesDetail->page_image!='' && file_exists(public_path('/uploads/pages/'.$pagesDetail->page_image)))
@@ -26,54 +26,7 @@
     <!-- /Breadcrumb -->
 
     <!-- Dashboard Menu -->
-    <div class="dashboard-section coach-dash-section">
-        <div class="container">
-            <div class="row">
-                <div class="col-lg-12">
-                    <div class="dashboard-menu coaurt-menu-dash text-center">
-                        <ul>
-                            <li>
-                                <a href="{{ url('/my-account') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/profile-icon.svg') }}') }}" alt="Profile Setting" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Profile Setting</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/seller-inquiry') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/u_plus-square.svg') }}') }}" alt="Seller Inquiries" style="margin-bottom: 0; margin-right: 10px; width: 22px;">
-                                    <span style="display: inline-block; font-weight: 600;">Sell Your Machine</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/my-listings') }}" class="active d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-list" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">My Machines</span>
-                                </a>
-                            </li>
-                            <li>
-                                <a href="{{ url('/chat') }}" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <i class="feather-message-square" style="margin-right: 10px; font-size: 20px;"></i>
-                                    <span style="display: inline-block; font-weight: 600;">Messages</span>
-                                    @php
-                                        $unreadDashboard = \App\Models\Chat::where('receiver_id', Session::get('customer_id'))->where('is_read', false)->count();
-                                    @endphp
-                                    @if($unreadDashboard > 0)
-                                        <span class="badge badge-danger rounded-circle ms-2" style="background: #ff4d4d; font-size: 10px; width: 18px; height: 18px; display: flex; align-items: center; justify-content: center;">{{ $unreadDashboard }}</span>
-                                    @endif
-                                </a>
-                            </li>
-                            <li>
-                                <a href="javascript: void (0)" onclick="return logout()" class="d-inline-flex align-items-center justify-content-center" style="min-width: auto; padding: 15px 25px;">
-                                    <img src="{{ asset('image/wallet-icon.svg') }}') }}" alt="Logout" style="margin-bottom: 0; margin-right: 10px; width: 20px;">
-                                    <span style="display: inline-block; font-weight: 600;">Logout</span>
-                                </a>
-                            </li>
-                        </ul>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
+    @include('layouts.customer-dashboard-menu', ['activeTab' => 'listings'])
     <!-- /Dashboard Menu -->
 
     <!-- Page Content -->
@@ -119,9 +72,9 @@
                                                     <div class="d-flex align-items-center">
                                                         <a href="{{ url('machines/' . $product->product_slug) }}" class="me-2">
                                                             @if($product->pimages->count() > 0)
-                                                                <img src="{{ asset('uploads/product/'.$product->pimages[0]->pimage_image) }}" alt="{{ $product->product_title }}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px;">
+                                                                <img src="{{ asset('uploads/product/'.$product->pimages[0]->pimage_image) }}" alt="{{ $product->product_title }}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px;" loading="lazy">
                                                             @else
-                                                                <img src="{{ asset('image/product-img.jpg') }}') }}" alt="User" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px;">
+                                                                <img src="{{ asset('image/product-img.jpg') }}" alt="{{ $product->product_title }}" style="width: 45px; height: 45px; object-fit: cover; border-radius: 8px;" loading="lazy">
                                                             @endif
                                                         </a>
                                                         <div style="max-width: 250px;">
@@ -158,7 +111,7 @@
                                                     <div class="d-flex align-items-center justify-content-end">
                                                         @if($product->product_is_sold == '0')
                                                             <a href="javascript:void(0);" onclick="markAsSold({{ $product->product_id }})" class="btn-accept">
-                                                                <i class="feather-check-circle"></i> Accept
+                                                                <i class="feather-check-circle"></i> Mark Sold
                                                             </a>
                                                         @endif
                                                         <a href="{{ url('machines/' . $product->product_slug) }}" class="btn-cancel ms-2" target="_blank">
