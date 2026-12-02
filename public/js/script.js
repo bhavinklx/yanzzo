@@ -41,7 +41,7 @@ Version      : 1.0
 
 	$('body').append('<div class="sidebar-overlay"></div>');
 	$(document).on('click', '#mobile_btn', function () {
-		$('main-wrapper').toggleClass('slide-nav');
+		$('.main-wrapper').toggleClass('slide-nav');
 		$('.sidebar-overlay').toggleClass('opened');
 		$('html').addClass('menu-opened');
 		return false;
@@ -50,13 +50,13 @@ Version      : 1.0
 	$(document).on('click', '.sidebar-overlay', function () {
 		$('html').removeClass('menu-opened');
 		$(this).removeClass('opened');
-		$('main-wrapper').removeClass('slide-nav');
+		$('.main-wrapper').removeClass('slide-nav');
 	});
 
 	$(document).on('click', '#menu_close', function () {
 		$('html').removeClass('menu-opened');
 		$('.sidebar-overlay').removeClass('opened');
-		$('main-wrapper').removeClass('slide-nav');
+		$('.main-wrapper').removeClass('slide-nav');
 	});
 
 	// Loader
@@ -693,17 +693,17 @@ Version      : 1.0
 	(function () {
 		if ($(window).width() > 991)
 			chatAppTarget.removeClass('chat-slide');
-		$(document).on("click", ".chat-window .chat-users-list a.media", function () {
+		$(document).on("click", ".chat-window .chat-users-list a.media", function (e) {
+			e.preventDefault();
 			if ($(window).width() <= 991) {
 				chatAppTarget.addClass('chat-slide');
 			}
-			return false;
 		});
-		$(document).on("click", "#back_user_list", function () {
+		$(document).on("click", "#back_user_list", function (e) {
+			e.preventDefault();
 			if ($(window).width() <= 991) {
 				chatAppTarget.removeClass('chat-slide');
 			}
-			return false;
 		});
 	})();
 
@@ -793,7 +793,7 @@ $(document).ready(function () {
 		loop: true,
 		margin: 0,
 		nav: false,
-		dots: false,
+		dots: true,
 		autoplay: true,
 		autoplayTimeout: 5000, // 5 seconds
 		autoplayHoverPause: true,

@@ -19,15 +19,13 @@
                             @if(PRIMARY_CONTACT)
                                 <div class="footer-call">
                                     <span>Customer Care</span>
-                                    <p>{{--<a
-                                            href="tel:{{ preg_replace('/[^A-Za-z0-9\-]/', '', PRIMARY_CONTACT) }}">--}}{{ PRIMARY_CONTACT }}{{--</a>--}}
-                                    </p>
+                                    <p><a href="tel:{{ preg_replace('/[^0-9+]/', '', PRIMARY_CONTACT) }}">{{ PRIMARY_CONTACT }}</a></p>
                                 </div>
                             @endif
                             @if(PRIMARY_EMAIL)
                                 <div class="footer-call">
                                     <span>Need Support</span>
-                                    <p>{{--<a href="mailto:{{ PRIMARY_EMAIL }}">--}}{{ PRIMARY_EMAIL }}{{--</a>--}}</p>
+                                    <p><a href="mailto:{{ PRIMARY_EMAIL }}">{{ PRIMARY_EMAIL }}</a></p>
                                 </div>
                             @endif
                         </div>
@@ -74,20 +72,20 @@
                         <h4 class="footer-title">Quick Links</h4>
                         <ul>
                             @php
-                                $footerPages = App\Models\Pages::where(['page_parent' => 0, 'page_status' => '1', 'page_footer_status' => '1'])->whereIn('page_id', [1, 2, 3, 5])->orderBy('page_order')->get();
+                                $footerCols = \App\Helpers\SiteHelper::getNavigationData()['footerColumns'];
                             @endphp
-                            @if(isset($footerPages) && count($footerPages) > 0)
-                                @foreach($footerPages as $key => $pages)
-                                    @if($pages->page_link != '')
-                                        @php $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)'; @endphp
-                                    @elseif($pages->page_slug == "home")
-                                        @php $SITE_URL = url('/'); @endphp
-                                    @else
-                                        @php $SITE_URL = url($pages->page_slug . '/'); @endphp
-                                    @endif
-                                    <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
-                                @endforeach
-                            @endif
+                            @foreach($footerCols['quick'] as $pages)
+                                @php
+                                    if ($pages->page_link != '') {
+                                        $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)';
+                                    } elseif ($pages->page_slug == 'home') {
+                                        $SITE_URL = url('/');
+                                    } else {
+                                        $SITE_URL = url($pages->page_slug);
+                                    }
+                                @endphp
+                                <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
+                            @endforeach
                         </ul>
                     </div>
                     <!-- /Footer Widget -->
@@ -97,21 +95,18 @@
                     <div class="footer-widget footer-menu">
                         <h4 class="footer-title">Support</h4>
                         <ul>
-                            @php
-                                $footerPages = App\Models\Pages::where(['page_parent' => 0, 'page_status' => '1', 'page_footer_status' => '1'])->whereIn('page_id', [7, 8, 9, 12])->orderBy('page_order')->get();
-                            @endphp
-                            @if(isset($footerPages) && count($footerPages) > 0)
-                                @foreach($footerPages as $key => $pages)
-                                    @if($pages->page_link != '')
-                                        @php $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)'; @endphp
-                                    @elseif($pages->page_slug == "home")
-                                        @php $SITE_URL = url('/'); @endphp
-                                    @else
-                                        @php $SITE_URL = url($pages->page_slug . '/'); @endphp
-                                    @endif
-                                    <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
-                                @endforeach
-                            @endif
+                            @foreach($footerCols['support'] as $pages)
+                                @php
+                                    if ($pages->page_link != '') {
+                                        $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)';
+                                    } elseif ($pages->page_slug == 'home') {
+                                        $SITE_URL = url('/');
+                                    } else {
+                                        $SITE_URL = url($pages->page_slug);
+                                    }
+                                @endphp
+                                <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
+                            @endforeach
                         </ul>
                     </div>
                     <!-- /Footer Widget -->
@@ -121,21 +116,18 @@
                     <div class="footer-widget footer-menu">
                         <h4 class="footer-title">Other Links</h4>
                         <ul>
-                            @php
-                                $footerPages = App\Models\Pages::where(['page_parent' => 0, 'page_status' => '1', 'page_footer_status' => '1'])->whereIn('page_id', [4, 6])->orderBy('page_order')->get();
-                            @endphp
-                            @if(isset($footerPages) && count($footerPages) > 0)
-                                @foreach($footerPages as $key => $pages)
-                                    @if($pages->page_link != '')
-                                        @php $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)'; @endphp
-                                    @elseif($pages->page_slug == "home")
-                                        @php $SITE_URL = url('/'); @endphp
-                                    @else
-                                        @php $SITE_URL = url($pages->page_slug . '/'); @endphp
-                                    @endif
-                                    <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
-                                @endforeach
-                            @endif
+                            @foreach($footerCols['other'] as $pages)
+                                @php
+                                    if ($pages->page_link != '') {
+                                        $SITE_URL = ($pages->page_link != '#') ? $pages->page_link : 'javascript: void(0)';
+                                    } elseif ($pages->page_slug == 'home') {
+                                        $SITE_URL = url('/');
+                                    } else {
+                                        $SITE_URL = url($pages->page_slug);
+                                    }
+                                @endphp
+                                <li><a href="{{ $SITE_URL }}">{{ $pages->page_title }}</a></li>
+                            @endforeach
                         </ul>
                     </div>
                     <!-- /Footer Widget -->
@@ -167,19 +159,19 @@
 <!-- /Footer -->
 
 <!-- signup-modal -->
-<div class="modal fade" id="signup-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true"
+<div class="modal fade" id="signup-modal" tabindex="-1" aria-labelledby="signupModalLabel" aria-hidden="true"
     data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog">
         <div class="modal-content" id="form-area-signup">
             <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel"><i
+                <h5 class="modal-title" id="signupModalLabel"><i
                         class="feather-user-plus me-2 text-primary"></i>Register</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form method="post" id="signup_form" name="signup_form" enctype="multipart/form-data">
-                    <input type="hidden" id="URI" name="URI"
-                        value="<?= base64_encode("https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]"); ?>">
+                    <input type="hidden" id="signup_URI" name="URI"
+                        value="{{ base64_encode(url()->full()) }}">
                     <div class="mb-3">
                         <div class="input-space mb-0">
                             <label class="form-label">Your Name</label>
@@ -248,19 +240,19 @@
 <!-- signup-modal -->
 
 <!-- signin-modal -->
-<div class="modal fade" id="signin-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true"
+<div class="modal fade" id="signin-modal" tabindex="-1" aria-labelledby="signinModalLabel" aria-hidden="true"
     data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog">
         <div class="modal-content" id="form-area-login">
             <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel"><i class="feather-log-in me-2 text-primary"></i>Login
+                <h5 class="modal-title" id="signinModalLabel"><i class="feather-log-in me-2 text-primary"></i>Login
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form method="post" id="login_form" name="login_form" enctype="multipart/form-data">
-                    <input type="hidden" id="URI" name="URI"
-                        value="<?= base64_encode("https://$_SERVER[HTTP_HOST]$_SERVER[REQUEST_URI]"); ?>">
+                    <input type="hidden" id="login_URI" name="URI"
+                        value="{{ base64_encode(url()->full()) }}">
                     <div class="mb-3">
                         <div class="input-space mb-0">
                             <label class="form-label">Mobile Number</label>
@@ -313,12 +305,12 @@
 <!-- signin-modal -->
 
 <!-- forgot-modal -->
-<div class="modal fade" id="forgot-modal" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true"
+<div class="modal fade" id="forgot-modal" tabindex="-1" aria-labelledby="forgotModalLabel" aria-hidden="true"
     data-bs-backdrop="static" data-bs-keyboard="false">
     <div class="modal-dialog">
         <div class="modal-content" id="form-area-forgot">
             <div class="modal-header">
-                <h5 class="modal-title" id="exampleModalLabel">Forgot Password</h5>
+                <h5 class="modal-title" id="forgotModalLabel">Forgot Password</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">

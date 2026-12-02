@@ -24,13 +24,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SellerController;
 
-Route::get('/clear-cache', function () {
-    Artisan::call('cache:clear');
-    Artisan::call('config:cache');
-    Artisan::call('view:clear');
-    return 'Application cache has been cleared';
-});
-
+require __DIR__.'/auth.php';
 
 Route::middleware(['force.www'])->group(function () {
     Route::get('/admin', function () {
@@ -45,6 +39,13 @@ Route::middleware(['force.www'])->group(function () {
     Route::post('/admin/login', [LoginController::class, 'login'])->name('login');
 
     Route::group(['middleware' => ['auth']], function () {
+    Route::get('/clear-cache', function () {
+        Artisan::call('cache:clear');
+        Artisan::call('config:cache');
+        Artisan::call('view:clear');
+        \App\Helpers\SiteHelper::clearSiteCache();
+        return 'Application cache has been cleared';
+    });
     Route::get('/admin/dashboard', [DashboardController::class, 'index'])->name("dashboard");
     Route::get('/admin/logout', [LoginController::class, 'logout'])->name('logout');
 
@@ -394,15 +395,15 @@ Route::controller(ProfileController::class)
         Route::get('/seller-inquiry-get-city', [SellerController::class, 'getCity'])->name('seller-inquiry-get-city');
         Route::post('/seller-inquiry-image-upload', [SellerController::class, 'uploadImage'])->name('seller-inquiry-image-upload');
         Route::post('/seller-inquiry-image-delete', [SellerController::class, 'deleteImage'])->name('seller-inquiry-image-delete');
-        Route::get('/change-password', 'changePassword');
     });
 
 Route::controller(\App\Http\Controllers\ChatController::class)
     ->middleware('customer.login')
     ->group(function () {
         Route::get('/chat', 'index')->name('chat.index');
-        Route::get('/chat/{otherId}', 'show')->name('chat.show');
+        Route::get('/chat/{otherId}', 'show')->whereNumber('otherId')->name('chat.show');
         Route::post('/chat/send', 'store')->name('chat.store');
+        Route::post('/broadcasting/customer-auth', 'pusherAuth')->name('chat.pusher-auth');
     });
 
 Route::controller(HomeController::class)->group(function (){
@@ -414,11 +415,9 @@ Route::controller(HomeController::class)->group(function (){
     Route::get('/machines', 'product')->name('machines');
     Route::get('/machines/{slug}', 'productDetail');
     Route::get('/search-suggestions', 'searchSuggestions')->name('search-suggestions');
-    Route::get('/404', 'error404');
+    Route::get('/404', 'error404')->name('404');
     Route::get('/{slug}', 'page');
 });
-
-require __DIR__.'/auth.php';
 
 Route::controller(AjaxController::class)->group(function (){
     Route::post('/validate-email', 'validate_email')->name('validate-email');

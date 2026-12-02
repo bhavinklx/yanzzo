@@ -26,10 +26,9 @@ class MessageSent implements ShouldBroadcastNow
 
     public function broadcastOn(): array
     {
-        // Simple public channel for demonstration, but for chat we usually use private.
-        // For now, let's use the one mentioned in the user's snippet to match their example.
         return [
-            new Channel('my-channel'),
+            new PrivateChannel('chat.' . $this->chat->receiver_id),
+            new PrivateChannel('chat.' . $this->chat->sender_id),
         ];
     }
 

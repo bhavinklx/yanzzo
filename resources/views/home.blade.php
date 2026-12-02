@@ -2,13 +2,54 @@
 @section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 @section("content")
     <style>
         .heroSearchInput:focus {
             outline: none !important;
             box-shadow: none !important;
             border: none !important;
+        }
+        .hero-slide {
+            min-height: 540px;
+        }
+        @media (max-width: 767.98px) {
+            .hero-slide {
+                min-height: 430px;
+            }
+            .hero-slide h1,
+            .hero-slide h2.h1 {
+                font-size: 2rem !important;
+            }
+        }
+        .hero-industry-pill {
+            background: rgba(255, 255, 255, 0.14);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            font-weight: 500;
+            font-size: 13px;
+            text-decoration: none;
+            backdrop-filter: blur(4px);
+            transition: all 0.2s ease;
+        }
+        .hero-industry-pill:hover {
+            background: #f4b400;
+            color: #102a3a;
+            border-color: #f4b400;
+        }
+        .home-machine-slider .owl-stage,
+        .testimonial-slide .owl-stage {
+            display: flex;
+        }
+        .home-machine-slider .owl-item,
+        .testimonial-slide .owl-item {
+            display: flex;
+        }
+        .testimonial-group {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
         }
     </style>
     <!-- Hero Section -->
@@ -19,14 +60,18 @@
                     <!-- Owl Carousel yahan start -->
                     <div class="owl-carousel owl-theme hero-carousel">
                         @for($b=0; $b < count($bannerDetail); $b++)
-                            <div class="hero-slide w-100" style="background-image: url('{{ $bannerDetail[$b]['banner_image'] != '' ? asset('uploads/banner/'.$bannerDetail[$b]['banner_image']) : '' }}'); background-size: cover; background-position: center; min-height: 600px; display: flex; align-items: center; justify-content: center; position: relative;">
+                            <div class="hero-slide w-100" style="background-image: url('{{ $bannerDetail[$b]['banner_image'] != '' ? asset('uploads/banner/'.$bannerDetail[$b]['banner_image']) : '' }}'); background-size: cover; background-position: center; display: flex; align-items: center; justify-content: center; position: relative;">
                                 <div class="overlay" style="position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(14, 38, 59, 0.75);"></div>
                                 <div class="container position-relative z-1">
                                     <div class="row">
                                         <div class="col-lg-10 mx-auto text-center py-5">
                                             <div class="section-search aos" data-aos="fade-up">
                                                 @if(!empty($bannerDetail[$b]['banner_title']))
-                                                    <h1 class="text-white fw-bold mb-3" style="font-size: 3rem; letter-spacing: -0.5px;">{!! strip_tags($bannerDetail[$b]['banner_title']) !!}</h1>
+                                                    @if($b === 0)
+                                                        <h1 class="text-white fw-bold mb-3" style="font-size: 3rem; letter-spacing: -0.5px;">{!! strip_tags($bannerDetail[$b]['banner_title']) !!}</h1>
+                                                    @else
+                                                        <h2 class="text-white fw-bold mb-3 h1" style="font-size: 3rem; letter-spacing: -0.5px;">{!! strip_tags($bannerDetail[$b]['banner_title']) !!}</h2>
+                                                    @endif
                                                 @endif
                                                 @if(!empty($bannerDetail[$b]['banner_text']))
                                                     <p class="sub-info text-white mb-4" style="font-size: 1.15rem;">{{ $bannerDetail[$b]['banner_text'] }}</p>
@@ -45,18 +90,16 @@
                                                         </div>
                                                     </div>
 
-                                                    {{--
-                                                    <div class="d-flex flex-wrap justify-content-center gap-2 mt-4" style="gap: 10px;">
-                                                        @php
-                                                            $topCategories = \App\Models\Category::where('category_status', '1')->take(8)->get();
-                                                        @endphp
-                                                        @if(isset($topCategories) && count($topCategories) > 0)
-                                                            @foreach($topCategories as $cat)
-                                                                <a href="{{ url('machines?category='.$cat->category_slug) }}" class="btn btn-sm rounded-pill px-3 py-1" style="background: rgba(27, 132, 238, 0.9); color: #fff; border: 1px solid rgba(255,255,255,0.2); font-weight: 500; font-size: 13px; text-decoration: none;">{{ $cat->category_title }}</a>
+                                                    @php
+                                                        $heroCategories = \App\Helpers\SiteHelper::getNavigationData()['headerCategories']->take(7);
+                                                    @endphp
+                                                    @if($heroCategories->count() > 0)
+                                                        <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+                                                            @foreach($heroCategories as $cat)
+                                                                <a href="{{ url('machines?category=' . $cat->category_slug) }}" class="btn btn-sm rounded-pill px-3 py-1 hero-industry-pill">{{ $cat->category_title }}</a>
                                                             @endforeach
-                                                        @endif
-                                                    </div>
-                                                    --}}
+                                                        </div>
+                                                    @endif
                                                 </form>
                                             </div>
                                         </div>
@@ -117,63 +160,9 @@
                             <h2>Latest Used <span>{{ $category['category_title'] }} Machines</span></h2>
                         </div>
                         <div class="row mb-5">
-                            <div class="owl-carousel featured-venues-slider owl-theme">
+                            <div class="owl-carousel featured-venues-slider owl-theme home-machine-slider">
                                 @foreach($category['products'] as $product)
-                                    <div class="featured-venues-item h-100" style="padding: 5px;">
-                                        <div class="listing-item listing-item-grid mb-0 h-100 d-flex flex-column" style="background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,0.10); transition: 0.3s; border: 1px solid #f0f0f0;">
-                                            <div class="listing-img" style="position: relative; height: 200px; overflow: hidden;">
-                                                @if($product['product_is_sold'] == '1')
-                                                    <div class="fav-item-ls" style="position: absolute; top: 10px; right: 10px; z-index: 2;">
-                                                        <span class="badge bg-danger text-white px-3 py-2" style="font-weight: 700; text-transform: uppercase; border-radius: 6px;">SOLD OUT</span>
-                                                    </div>
-                                                @endif
-                                                <a href="{{ url('machines/' . $product['product_slug']) }}" class="h-100 w-100 d-block">
-                                                    @if(isset($product['pimages']) && count($product['pimages']) > 0)
-                                                        <img src="{{ asset('uploads/product/' . $product['pimages'][0]['pimage_image']) }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $product['product_title'] }}">
-                                                    @else
-                                                        <img src="{{ asset('image/product-img.jpg') }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $product['product_title'] }}">
-                                                    @endif
-                                                </a>
-                                            </div>
-                                            <div class="listing-content d-flex flex-column flex-grow-1" style="padding: 20px;">
-                                                <h3 class="listing-title" style="font-size: 17px;">
-                                                    <a href="{{ url('machines/' . $product['product_slug']) }}">{{ $product['product_title'] }}</a>
-                                                </h3>
-                                                <div class="listing-details-group d-flex justify-content-between align-items-center mb-3">
-                                                    <div class="white-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                        <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 22px; font-size: 11px; border-radius: 4px;">
-                                                            Year
-                                                        </span>
-                                                        <span class="text-dark fw-bold" style="font-size: 12px;">{{ $product['product_model'] ?? 'N/A' }}</span>
-                                                    </div>
-                                                    <div class="white-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                        <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 25px; height: 22px; font-size: 11px; border-radius: 4px;">
-                                                            <i class="feather-map-pin"></i>
-                                                        </span>
-                                                        <span class="text-dark fw-bold" style="font-size: 12px;">{{ isset($product['city']['city_name']) ? $product['city']['city_name'] : 'N/A' }}</span>
-                                                    </div>
-                                                </div>
-                                                <div class="listing-details-group coach-btn mb-3 flex-grow-1">
-                                                    <p class="mb-0 small text-muted" style="line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; height: 2.8em;">
-                                                        {!! strip_tags($product['product_short_desc']) !!}
-                                                    </p>
-                                                </div>
-                                                <div class="avalbity-review mt-auto">
-                                                    <ul class="d-block w-100">
-                                                        <li class="w-100 mb-0">
-                                                            <div class="avalibity-datecontent px-3 py-2 border border-primary rounded bg-light text-center">
-                                                                @if(session()->has('customer_id') && session()->has('customer_id') > 0)
-                                                                    <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-indian-rupee-sign"></i> {{ \App\Helpers\FormatHelper::formatIndianPrice($product['product_price']) }}/-</h5>
-                                                                @else
-                                                                    <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-indian-rupee-sign"></i> XXXXX/-</h5>
-                                                                @endif
-                                                            </div>
-                                                        </li>
-                                                    </ul>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    </div>
+                                    @include('partials.machine-card', ['product' => $product])
                                 @endforeach
                             </div>
                         </div>
@@ -189,6 +178,30 @@
         @endforeach
     @endif
     <!-- /Latest News -->
+
+    <!-- Buyer & Seller CTA Strip -->
+    <section class="py-5" style="background: linear-gradient(135deg, #2d4487 0%, #1d2f63 100%);">
+        <div class="container">
+            <div class="row align-items-center g-4">
+                <div class="col-lg-7 text-white">
+                    <span class="badge rounded-pill px-3 py-2 mb-2" style="background: #f4b400; color: #2d4487; font-weight: 700;">Zero Brokerage Marketplace</span>
+                    <h2 class="text-white fw-bold mb-2">Buy or Sell Used Factory Machinery Directly</h2>
+                    <p class="mb-0" style="color: rgba(255,255,255,0.88);">Browse verified pre-owned industrial equipment across India, message machine owners directly, or turn idle shop-floor assets into working capital.</p>
+                </div>
+                <div class="col-lg-5 d-flex flex-wrap gap-3 justify-content-lg-end">
+                    <a href="{{ route('machines') }}" class="btn px-4 py-2 fw-bold rounded-pill shadow-sm" style="background: #f4b400; color: #2d4487; border: 2px solid #f4b400;">
+                        <i class="feather-search me-2"></i>Explore Machines
+                    </a>
+                    <a href="{{ session()->has('customer_id') && session('customer_id') > 0 ? url('/seller-inquiry') : 'javascript:void(0)' }}"
+                       onclick="{{ session()->has('customer_id') && session('customer_id') > 0 ? '' : 'return signin_popup()' }}"
+                       class="btn px-4 py-2 fw-bold rounded-pill" style="background: #fff; color: #2d4487; border: 2px solid #fff;">
+                        <i class="feather-plus-circle me-2"></i>Sell Your Machine
+                    </a>
+                </div>
+            </div>
+        </div>
+    </section>
+    <!-- /Buyer & Seller CTA Strip -->
 
     <!-- Group Coaching -->
     @if(is_array($ourFeatureDetail) && count($ourFeatureDetail) > 0)
@@ -239,7 +252,7 @@
             </div>
         </section>
     @endif
-    <!-- Group Coaching -->
+    <!-- /Why Choose Us -->
 
     <!-- How It Works -->
     @if(is_array($whyChooseDetail) && count($whyChooseDetail) > 0)
@@ -279,7 +292,7 @@
             <div class="container">
                 <div class="section-heading aos" data-aos="fade-up">
                     <h2>Our <span>Testimonials</span></h2>
-                    <p class="sub-title">Glowing testimonials from passionate badminton enthusiasts worldwide, showcasing our exceptional services.</p>
+                    <p class="sub-title">Trusted by factory owners, plant engineers, and machinery buyers across India.</p>
                 </div>
                 <div class="row">
                     <div class="featured-slider-group aos" data-aos="fade-up">
@@ -302,7 +315,7 @@
                                     <div class="listing-venue-owner">
                                         @if($testimonialDetail[$t]['testimonial_image']!='' && file_exists(public_path('/uploads/testimonial/'.$testimonialDetail[$t]['testimonial_image'])))
                                             <a class="navigation">
-                                                <img src="{{ asset('/uploads/testimonial/'.$testimonialDetail[$t]['testimonial_image']) }}" alt="{{ $testimonialDetail[$t]['testimonial_title'] }}">
+                                                <img src="{{ asset('/uploads/testimonial/'.$testimonialDetail[$t]['testimonial_image']) }}" alt="{{ $testimonialDetail[$t]['testimonial_title'] }}" loading="lazy">
                                             </a>
                                         @endif
                                         <div class="testimonial-content">
@@ -316,35 +329,17 @@
                     </div>
 
                     @if(is_array($sponsorDetail) && count($sponsorDetail) > 0)
-                        @for($s=0; $s < count($sponsorDetail); $s++)
-                            <div class="brand-slider-group aos" data-aos="fade-up">
-                                <div class="owl-carousel testimonial-brand-slider owl-theme">
-                                    @if($sponsorDetail[$s]['sponsor_image']!='' && file_exists(public_path('/uploads/sponsor/'.$sponsorDetail[$s]['sponsor_image'])))
+                        <div class="brand-slider-group aos" data-aos="fade-up">
+                            <div class="owl-carousel testimonial-brand-slider owl-theme">
+                                @foreach($sponsorDetail as $sponsor)
+                                    @if(!empty($sponsor['sponsor_image']) && file_exists(public_path('/uploads/sponsor/'.$sponsor['sponsor_image'])))
                                         <div class="brand-logos">
-                                            <img src="{{ asset('/uploads/sponsor/'.$sponsorDetail[$s]['sponsor_image']) }}" alt="{{ $sponsorDetail[$s]['sponsor_title'] }}">
+                                            <img src="{{ asset('/uploads/sponsor/'.$sponsor['sponsor_image']) }}" alt="{{ $sponsor['sponsor_title'] }}" loading="lazy">
                                         </div>
                                     @endif
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-04.svg') }}" alt="Brand">
-                                    </div>
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-03.svg') }}" alt="Brand">
-                                    </div>
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-04.svg') }}" alt="Brand">
-                                    </div>
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-05.svg') }}" alt="Brand">
-                                    </div>
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-03.svg') }}" alt="Brand">
-                                    </div>
-                                    <div class="brand-logos">
-                                        <img  src="{{ asset('image/testimonial-icon-04.svg') }}" alt="Brand">
-                                    </div>
-                                </div>
+                                @endforeach
                             </div>
-                        @endfor
+                        </div>
                     @endif
                 </div>
             </div>
@@ -358,7 +353,7 @@
             <div class="container">
                 <div class="section-heading aos" data-aos="fade-up">
                     <h2>The Latest <span>News</span></h2>
-                    <p class="sub-title">Get the latest buzz from the karaoke lounge world- stay informed and inspired by the thrilling updates</p>
+                    <p class="sub-title">Practical buying guides, inspection checklists, and industry insights for pre-owned machinery.</p>
                 </div>
                 <div class="row" style="padding: 15px">
                     <div class="featured-slider-group ">
@@ -370,13 +365,13 @@
                                         <div class="listing-img">
                                             @if($blogDetail[$b]['blog_image']!='' && file_exists(public_path('/uploads/blog/'.$blogDetail[$b]['blog_image'])))
                                                 <a href="{{ url('/blogs/'. $blogDetail[$b]['blog_slug']) }}">
-                                                    <img src="{{ asset('/uploads/blog/'.$blogDetail[$b]['blog_image']) }}" alt="{{ $blogDetail[$b]['blog_title'] }}">
+                                                    <img src="{{ asset('/uploads/blog/'.$blogDetail[$b]['blog_image']) }}" alt="{{ $blogDetail[$b]['blog_title'] }}" loading="lazy">
                                                 </a>
                                             @endif
                                         </div>
                                         <div class="listing-content news-content">
-                                            <div class="listing-venue-owner listing-dates">
-                                                <i class="feather-calendar"></i> {{ date('d M, Y', strtotime($blogDetail[$b]['blog_date'])) }}
+                                            <div class="listing-venue-owner listing-dates d-inline-flex align-items-center" style="gap: 6px;">
+                                                <i class="feather-calendar" style="margin-right: 6px;"></i>{{ date('d M, Y', strtotime($blogDetail[$b]['blog_date'])) }}
                                             </div>
                                             <h3 class="listing-title">
                                                 <a href="{{ url('/blogs/'. $blogDetail[$b]['blog_slug']) }}">{{ $blogDetail[$b]['blog_title'] }}</a>

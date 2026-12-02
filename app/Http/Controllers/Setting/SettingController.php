@@ -57,6 +57,7 @@ class SettingController extends Controller
             }
         }
 
+        \App\Helpers\SiteHelper::clearSiteCache();
         Session::flash('successMsg', 'Setting updated successfully');
         return response()->json(['redirect_url' => route('setting')]);
     }

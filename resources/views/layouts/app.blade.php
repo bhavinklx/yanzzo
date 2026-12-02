@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
     <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title')</title>
     <meta name="keywords" content="@yield('keywords')">
@@ -13,7 +13,7 @@
     <meta property="og:description" content="@yield('description')" />
     <meta property="og:url" content="@yield('canonical')" />
     <meta property="og:type" content="Website">
-    <link rel="shortcut icon" href="{{ asset('image/favicon.png?v=' . time()) }}">
+    <link rel="shortcut icon" href="{{ \App\Helpers\SiteHelper::versionedAsset('image/favicon.png') }}">
 
     <!-- This page CSS -->
     @include('layouts.styles')
