@@ -2,7 +2,7 @@
 @section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 @section("content")
     <!-- Breadcrumb -->
     @if($pagesDetail->page_image!='' && file_exists(public_path('/uploads/pages/'.$pagesDetail->page_image)))
@@ -11,7 +11,7 @@
         @endphp
     @else
         @php
-            $pageBanner = 'image/innerbanner.jpg';
+            $pageBanner = asset('image/innerbanner.jpg');
         @endphp
     @endif
     <section class="breadcrumb breadcrumb-list mb-0" style="background-image: url({{ $pageBanner }});">

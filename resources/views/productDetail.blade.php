@@ -2,7 +2,7 @@
 @section('title', $productDetail->product_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $productDetail->product_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $productDetail->product_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 @section("content")
     <!-- Breadcrumb -->
     @if($pagesDetail->page_image!='' && file_exists(public_path('/uploads/pages/'.$pagesDetail->page_image)))
@@ -36,24 +36,52 @@
     </section>
 
     <!-- Page Content -->
-    <div class="content">
+    <div class="content py-4 py-lg-5 mb-0">
         <div class="container">
             <!-- Row -->
-            <div class="row move-top">
+            <div class="row g-4 align-items-start">
                 <div class="col-12 col-sm-12 col-md-12 col-lg-8">
-                    <div class="dull-bg corner-radius-10 coach-info">
-                        <div class="gallery-wrap">
+                    <div class="bg-white border rounded-3 shadow-sm p-4 coach-info mt-0 mb-4">
+                        <div class="gallery-wrap position-relative">
+                            @php $imgCount = count($productDetail->pimages); @endphp
+                            @if($imgCount > 0)
+                                <div class="gallery-zoom-hint d-none d-sm-inline-flex align-items-center gap-1">
+                                    <i class="feather-maximize-2"></i>
+                                    <span>Click image to zoom</span>
+                                </div>
+                                <div class="gallery-counter-badge">
+                                    <i class="feather-image me-1"></i>
+                                    <span id="galleryCurrentIndex">1</span> / {{ $imgCount }}
+                                </div>
+                            @endif
+
                             <div class="owl-carousel gallery-slider owl-theme">
-                                @if(count($productDetail->pimages) > 0)
+                                @if($imgCount > 0)
                                     @foreach($productDetail->pimages as $image)
                                         <div class="gallery-widget-item">
-                                            <a class="corner-radius-10 d-block" href="{{ asset('uploads/product/' . $image->pimage_image) }}" data-fancybox="gallery2">
-                                                <img class="img-fluid corner-radius-10" alt="{{ $productDetail->product_title }}" src="{{ asset('uploads/product/' . $image->pimage_image) }}" style="width: 100%; height: auto; display: block;">
+                                            <a class="corner-radius-10" href="{{ asset('uploads/product/' . $image->pimage_image) }}" data-fancybox="gallery2">
+                                                <img class="img-fluid corner-radius-10" alt="{{ $productDetail->product_title }}" src="{{ asset('uploads/product/' . $image->pimage_image) }}">
                                             </a>
                                         </div>
                                     @endforeach
+                                @else
+                                    <div class="gallery-widget-item">
+                                        <img class="img-fluid corner-radius-10" alt="{{ $productDetail->product_title }}" src="{{ asset('image/product-img.jpg') }}">
+                                    </div>
                                 @endif
                             </div>
+
+                            @if($imgCount > 1)
+                                <div class="gallery-thumbs-wrapper mt-3">
+                                    <div class="d-flex justify-content-center align-items-center flex-wrap gap-2 gallery-thumbs">
+                                        @foreach($productDetail->pimages as $idx => $image)
+                                            <button type="button" class="btn p-0 border rounded overflow-hidden gallery-thumb-btn {{ $idx === 0 ? 'active' : '' }}" data-slide-index="{{ $idx }}" aria-label="View photo {{ $idx + 1 }}">
+                                                <img src="{{ asset('uploads/product/' . $image->pimage_image) }}" alt="{{ $productDetail->product_title }} thumbnail {{ $idx + 1 }}" class="w-100 h-100 object-fit-cover" loading="lazy">
+                                            </button>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="info w-100">
@@ -182,24 +210,24 @@
                                     Specification
                                 </button>
                             </h4>
-                            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse show" aria-labelledby="panelsStayOpen-short-bio" data-bs-parent="#accordionPanel">
+                            <div id="panelsStayOpen-collapseOne" class="accordion-collapse collapse show" aria-labelledby="panelsStayOpen-short-bio">
                                 <div class="accordion-body">
                                     <div class="text show-more-height">
-                                        {!! $productDetail->product_specification !!}
+                                        {!! \App\Helpers\SiteHelper::sanitizeHtml($productDetail->product_specification) !!}
                                     </div>
                                 </div>
                             </div>
                         </div>
                         <div class="accordion-item mb-4" id="description">
                             <h4 class="accordion-header" id="panelsStayOpen-lesson-with-me">
-                                <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="false" aria-controls="panelsStayOpen-collapseTwo">
+                                <button class="accordion-button" type="button" data-bs-toggle="collapse" data-bs-target="#panelsStayOpen-collapseTwo" aria-expanded="true" aria-controls="panelsStayOpen-collapseTwo">
                                     Description
                                 </button>
                             </h4>
-                            <div id="panelsStayOpen-collapseTwo" class="accordion-collapse collapse" aria-labelledby="panelsStayOpen-lesson-with-me" data-bs-parent="#accordionPanel">
+                            <div id="panelsStayOpen-collapseTwo" class="accordion-collapse collapse show" aria-labelledby="panelsStayOpen-lesson-with-me">
                                 <div class="accordion-body">
                                     <div class="text show-more-height">
-                                        {!! $productDetail->product_desc !!}
+                                        {!! \App\Helpers\SiteHelper::sanitizeHtml($productDetail->product_desc) !!}
                                     </div>
                                 </div>
                             </div>
@@ -263,15 +291,20 @@
                                             @endif
                                         @else
                                             @php
-                                                $name = $productDetail->customer->customer_name;
-                                                $maskedName = substr($name, 0, 1) . str_repeat('*', strlen($name) - 2) . substr($name, -1);
+                                                $name = trim((string) $productDetail->customer->customer_name);
+                                                $nameLen = strlen($name);
+                                                $maskedName = $nameLen > 2
+                                                    ? substr($name, 0, 1) . str_repeat('*', $nameLen - 2) . substr($name, -1)
+                                                    : ($nameLen > 0 ? substr($name, 0, 1) . '***' : 'Seller');
 
-                                                $email = $productDetail->customer->customer_email;
+                                                $email = (string) $productDetail->customer->customer_email;
                                                 $emailParts = explode('@', $email);
-                                                $maskedEmail = substr($emailParts[0], 0, 2) . '****@' . $emailParts[1];
+                                                $maskedEmail = substr($emailParts[0] ?? '', 0, 2) . '****@' . ($emailParts[1] ?? '');
 
-                                                $mobile = $productDetail->customer->customer_mobile;
-                                                $maskedMobile = substr($mobile, 0, 2) . '******' . substr($mobile, -2);
+                                                $mobile = (string) $productDetail->customer->customer_mobile;
+                                                $maskedMobile = strlen($mobile) >= 4
+                                                    ? substr($mobile, 0, 2) . '******' . substr($mobile, -2)
+                                                    : '**********';
                                             @endphp
                                             <h5>{{ $maskedName }}</h5>
                                             <p><i class="feather-mail"></i><span>{{ $maskedEmail }}</span></p>
@@ -308,7 +341,7 @@
                         @endif
                     </div>
                     <div class="white-bg">
-                        <h4 class="border-bottom">Share Venue</h4>
+                        <h4 class="border-bottom">Share Machine</h4>
                         <div class="a2a_kit a2a_kit_size_32 a2a_default_style">
                             <a class="a2a_button_facebook"></a>
                             <a class="a2a_button_x"></a>
@@ -325,76 +358,14 @@
         <!-- /container -->
 
         @if(count($similarDetail) > 0)
-            <section class="section innerpagebg pt-0">
+            <section class="section innerpagebg pt-4 pb-5 similar-products-section">
                 <div class="container">
                     <div class="featured-slider-group">
-                        <h3 class="mb-40">Similar Products</h3>
-                        <div class="owl-carousel featured-venues-slider owl-theme">
+                        <h3 class="mb-4">Similar Products</h3>
+                        <div class="owl-carousel featured-venues-slider owl-theme similar-products-slider">
                             <!-- Featured Item -->
                             @for($p=0; $p < count($similarDetail); $p++)
-                                <div class="featured-venues-item">
-                                    <div class="listing-item listing-item-grid">
-                                        <div class="listing-img" style="position: relative;">
-                                            @if($similarDetail[$p]['product_is_sold'] == '1')
-                                                <div class="fav-item-ls" style="position: absolute; top: 10px; right: 10px; z-index: 2;">
-                                                    <span class="badge bg-danger text-white px-3 py-2" style="font-weight: 700; text-transform: uppercase; border-radius: 6px;">SOLD OUT</span>
-                                                </div>
-                                            @endif
-                                            <a href="{{ url('machines/' . $similarDetail[$p]['product_slug']) }}">
-                                                @if(count($similarDetail[$p]->pimages) > 0)
-                                                    <img src="{{ asset('uploads/product/' . $similarDetail[$p]->pimages[0]->pimage_image) }}" alt="{{ $similarDetail[$p]['product_title'] }}">
-                                                @endif
-                                            </a>
-                                        </div>
-                                        <div class="listing-content">
-                                            <h3 class="listing-title">
-                                                <a href="{{ url('machines/' . $similarDetail[$p]['product_slug']) }}">{{ $similarDetail[$p]['product_title'] }}</a>
-                                            </h3>
-                                            <div class="listing-details-group d-flex justify-content-between align-items-center mb-3">
-                                                <div class="white-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                    <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 22px; font-size: 12px; border-radius: 4px;">
-                                                        Year
-                                                    </span>
-                                                    <span class="text-dark fw-bold" style="font-size: 13px;">{{ $similarDetail[$p]['product_model'] ?? 'N/A' }}</span>
-                                                </div>
-                                                <div class="dark-yellow-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                    <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 25px; height: 22px; font-size: 12px; border-radius: 4px;">
-                                                        <i class="feather-map-pin"></i>
-                                                    </span>
-                                                    <span class="text-dark fw-bold" style="font-size: 13px;">{{ $similarDetail[$p]->city->city_name ?? 'N/A' }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="listing-details-group coach-btn">
-                                                <p class="mb-0">
-                                                    {!! \Illuminate\Support\Str::limit(strip_tags($similarDetail[$p]['product_short_desc']), 125, '') !!}
-                                                    <a href="{{ url('machines/' . $similarDetail[$p]['product_slug']) }}" class="text-primary fw-bold">Read More...</a>
-                                                </p>
-                                            </div>
-                                            <div class="avalbity-review">
-                                                <ul>
-                                                    <li>
-                                                        <div class="avalibity-date">
-                                                            <div class="avalibity-datecontent px-3 py-2 border border-primary rounded-pill bg-light shadow-sm">
-                                                                @if(session()->has('customer_id') && session()->has('customer_id') > 0)
-                                                                    <h5 class="mb-0 fw-bold primary-text text-center"><i class="fa-solid fa-indian-rupee-sign"></i> {{ \App\Helpers\FormatHelper::formatIndianPrice($similarDetail[$p]['product_price'] ?? 15000) }}/-</h5>
-                                                                @else
-                                                                    <h5 class="mb-0 fw-bold primary-text text-center"><i class="fa-solid fa-indian-rupee-sign"></i> XXXXX/-</h5>
-                                                                @endif
-                                                            </div>
-                                                        </div>
-                                                    </li>
-                                                    <li>
-                                                        <div class="list-reviews mb-0">
-                                                            <div class="d-flex align-items-center">
-                                                                <a href="{{ url('machines/' . $similarDetail[$p]['product_slug']) }}" class="btn btn-primary w-100"><i class="feather-eye me-2"></i>View details</a>
-                                                            </div>
-                                                        </div>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                                @include('partials.machine-card', ['product' => $similarDetail[$p]])
                             @endfor
                             <!-- /Featured Item -->
                         </div>
@@ -402,10 +373,38 @@
                 </div>
             </section>
         @endif
+
+        <!-- Sticky Mobile CTA Bar -->
+        <div class="d-lg-none fixed-bottom bg-white border-top shadow-lg px-3 py-2" style="z-index: 1030;">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div>
+                    <div class="small text-muted" style="line-height: 1.1;">Price</div>
+                    <div class="fw-bold text-primary" style="font-size: 16px;">
+                        @if(session()->has('customer_id') && session()->get('customer_id') > 0)
+                            <i class="fa-solid fa-indian-rupee-sign"></i> {{ \App\Helpers\FormatHelper::formatIndianPrice($productDetail->product_price ?? 0) }}/-
+                        @else
+                            <i class="fa-solid fa-indian-rupee-sign"></i> XXXXX/-
+                        @endif
+                    </div>
+                </div>
+                @if(session()->has('customer_id') && session()->get('customer_id') > 0)
+                    @if(session()->get('customer_id') != $productDetail->customer_id && $productDetail->customer)
+                        <a href="{{ url('chat?receiver_id=' . \Crypt::encrypt($productDetail->customer_id) . '&product_id=' . \Crypt::encrypt($productDetail->product_id)) }}" class="btn btn-secondary btn-sm rounded-pill px-4 py-2 fw-bold" style="background: linear-gradient(135deg, #0d6e7a 0%, #39a68d 100%); border: none;">
+                            <i class="feather-message-circle me-1"></i> Chat with Seller
+                        </a>
+                    @endif
+                @else
+                    <a href="javascript:void(0)" onclick="return signin_popup()" class="btn btn-secondary btn-sm rounded-pill px-4 py-2 fw-bold" style="background: linear-gradient(135deg, #0d6e7a 0%, #39a68d 100%); border: none;">
+                        <i class="feather-lock me-1"></i> Login to View
+                    </a>
+                @endif
+            </div>
+        </div>
     </div>
     <!-- /Page Content -->
 @endsection
 @section('page-js')
+<script src="{{ \App\Helpers\SiteHelper::versionedAsset('js/page.js') }}"></script>
 <script>
 function toggleFavourite(productId, btn) {
     @if(!session()->has('customer_id') || session()->get('customer_id') <= 0)
@@ -436,8 +435,106 @@ function toggleFavourite(productId, btn) {
         }
     });
 }
+$(document).on('click', '.gallery-thumb-btn', function() {
+    var idx = parseInt($(this).data('slide-index'), 10) || 0;
+    $('.gallery-thumb-btn').removeClass('active');
+    $(this).addClass('active');
+    $('#galleryCurrentIndex').text(idx + 1);
+    $('.gallery-slider').trigger('to.owl.carousel', [idx, 300, true]);
+});
+$('.gallery-slider').on('changed.owl.carousel', function(event) {
+    if (!event.relatedTarget) return;
+    var count = event.item.count || 1;
+    var idx = event.relatedTarget.relative(event.item.index);
+    if (idx < 0) idx = 0;
+    if (idx >= count) idx = idx % count;
+    $('.gallery-thumb-btn').removeClass('active');
+    $('.gallery-thumb-btn[data-slide-index="' + idx + '"]').addClass('active');
+    $('#galleryCurrentIndex').text(idx + 1);
+});
 </script>
 <style>
+    .similar-products-slider .owl-stage {
+        display: flex;
+    }
+    .similar-products-slider .owl-item {
+        display: flex;
+    }
+    .gallery-wrap {
+        position: relative;
+    }
+    .gallery-zoom-hint {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        z-index: 4;
+        background: rgba(16, 42, 58, 0.72);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 500;
+        padding: 5px 11px;
+        border-radius: 50px;
+        pointer-events: none;
+        backdrop-filter: blur(4px);
+    }
+    .gallery-counter-badge {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        z-index: 4;
+        background: rgba(16, 42, 58, 0.72);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 12px;
+        border-radius: 50px;
+        pointer-events: none;
+        backdrop-filter: blur(4px);
+    }
+    .gallery-slider .owl-nav .owl-prev {
+        left: 14px !important;
+        transform: translateY(-50%) !important;
+    }
+    .gallery-slider .owl-nav .owl-next {
+        right: 14px !important;
+        transform: translateY(-50%) !important;
+    }
+    .gallery-slider .owl-nav button i {
+        width: 40px !important;
+        height: 40px !important;
+        line-height: 40px !important;
+        background: rgba(255, 255, 255, 0.94) !important;
+        color: #102a3a !important;
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.16) !important;
+        border: 1px solid #e2e8f0;
+    }
+    .gallery-slider .owl-nav button:hover i {
+        background: linear-gradient(135deg, #0d6e7a 0%, #39a68d 100%) !important;
+        color: #fff !important;
+        border-color: transparent;
+    }
+    .gallery-thumbs-wrapper {
+        background: #f8fafc;
+        border: 1px solid #e9eef5;
+        border-radius: 10px;
+        padding: 10px 14px;
+    }
+    .gallery-thumb-btn {
+        width: 78px;
+        height: 56px;
+        opacity: 0.65;
+        border: 2px solid transparent !important;
+        transition: all 0.2s ease;
+    }
+    .gallery-thumb-btn:hover {
+        opacity: 0.95;
+    }
+    .gallery-thumb-btn.active {
+        border: 2.5px solid #0d6e7a !important;
+        opacity: 1;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 12px rgba(13, 110, 122, 0.25);
+    }
     .gallery-slider .owl-stage,
     .gallery-slider .owl-stage-outer,
     .gallery-slider .owl-item {
@@ -447,19 +544,46 @@ function toggleFavourite(productId, btn) {
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #f4f4f4;
-        border-radius: 10px;
+        background: linear-gradient(180deg, #f8fafc 0%, #eef2f6 100%);
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
         overflow: hidden;
+        height: 430px;
+        padding: 12px;
+    }
+    @media (max-width: 767.98px) {
+        .gallery-widget-item {
+            height: 280px;
+            padding: 8px;
+        }
+        .gallery-thumb-btn {
+            width: 64px;
+            height: 48px;
+        }
     }
     .gallery-widget-item a {
         width: 100%;
+        height: 100%;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
         line-height: 0;
     }
     .gallery-widget-item img {
-        width: 100%;
-        height: auto;
+        max-width: 100%;
+        max-height: 100%;
+        width: auto !important;
+        height: auto !important;
+        object-fit: contain;
         display: block;
-        border-radius: 10px;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(16, 42, 58, 0.08);
+    }
+    .venue-coach-details aside .listing-owner,
+    .venue-coach-details aside .white-bg {
+        border: 1px solid #edf1f5;
+        border-radius: 12px;
+        box-shadow: 0 6px 24px rgba(0, 0, 0, 0.05);
     }
 </style>
 @endsection

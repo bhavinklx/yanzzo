@@ -2,7 +2,7 @@
 @section('title', $pagesDetail->page_meta_title ?? DEFAULT_META_TITLE)
 @section('keywords', $pagesDetail->page_meta_keyword ?? DEFAULT_META_KEYWORD)
 @section('description', $pagesDetail->page_meta_desc ?? DEFAULT_META_DESCRIPTION)
-@section('canonical', 'https://'.$_SERVER['HTTP_HOST'].$_SERVER['REQUEST_URI'] ?? '')
+@section('canonical', url()->current())
 
 @section('page-css')
 @endsection
@@ -15,7 +15,7 @@
         @endphp
     @else
         @php
-            $pageBanner = 'image/innerbanner.jpg';
+            $pageBanner = asset('image/innerbanner.jpg');
         @endphp
     @endif
     <section class="breadcrumb breadcrumb-list mb-0" style="background-image: url({{ $pageBanner }});">
@@ -146,23 +146,49 @@
                             </div>
 
                             <!-- Categories -->
-                            <div class="filter-section p-3 d-none d-lg-block">
+                            <div class="filter-section p-3 border-bottom">
                                 <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center" style="font-size: 15px;">
                                     Categories
                                 </h5>
-                                <div class="filter-list-scroll" style="max-height: 400px; overflow-y: auto;">
-                                    <ul class="filter-list list-unstyled mb-0" style="padding-right: 10px;">
+                                <div class="filter-list-scroll" style="max-height: 400px; overflow-y: auto; overflow-x: hidden;">
+                                    <ul class="filter-list list-unstyled mb-0" style="padding-right: 6px;">
                                         @foreach($categoryDetail as $category)
                                             @php
                                                 $isCategoryActive = ($categorySlug == $category->category_slug);
+                                                $hasSubcats = $category->subCategory && $category->subCategory->count() > 0;
                                             @endphp
-                                            <li class="mb-2">
-                                                <a href="{{ $getFilterUrl(['category' => $category->category_slug, 'subcategory' => '']) }}"
-                                                   class="text-decoration-none d-flex justify-content-between align-items-center {{ $isCategoryActive ? 'text-primary fw-bold' : 'text-dark' }}"
-                                                   style="font-size: 14px; font-weight: 600;">
-                                                    <span>{{ $category->category_title }}</span>
-                                                    <span class="badge rounded-pill" style="font-size: 10px; background: #f8f9fa; color: #666; border: 1px solid #eee; font-weight: 500;">{{ $category->product_count ?? $category->subCategory->sum('product_count') }}</span>
-                                                </a>
+                                            <li class="mb-1">
+                                                <div class="d-flex justify-content-between align-items-start gap-2 px-2 py-1 rounded {{ $isCategoryActive ? 'bg-light' : '' }}" style="{{ $isCategoryActive ? 'background: rgba(13,110,122,0.08) !important;' : '' }}">
+                                                    <div class="d-flex align-items-start gap-2" style="min-width: 0; flex: 1;">
+                                                        @if($hasSubcats)
+                                                            <a href="javascript:void(0);" class="text-muted flex-shrink-0" style="margin-top: 2px;" onclick="toggleFilterList('subcats_{{ $category->category_id }}', this)">
+                                                                <i class="feather-{{ $isCategoryActive ? 'minus' : 'plus' }}-square" style="font-size: 15px;"></i>
+                                                            </a>
+                                                        @endif
+                                                        <a href="{{ $getFilterUrl(['category' => $category->category_slug, 'subcategory' => '']) }}"
+                                                           class="text-decoration-none {{ $isCategoryActive ? 'text-primary fw-bold' : 'text-dark' }}"
+                                                           style="font-size: 13.5px; font-weight: 600; line-height: 1.35; word-break: break-word;">
+                                                            {{ $category->category_title }}
+                                                        </a>
+                                                    </div>
+                                                    @if($hasSubcats)
+                                                        <span class="badge rounded-pill flex-shrink-0" style="font-size: 10px; background: #f8f9fa; color: #555; border: 1px solid #e6e9ef; font-weight: 600; padding: 4px 8px;">{{ $category->subCategory->sum('product_count') }}</span>
+                                                    @endif
+                                                </div>
+                                                @if($hasSubcats)
+                                                    <ul class="list-unstyled mt-1 mb-2 {{ $isCategoryActive ? '' : 'd-none' }}" id="subcats_{{ $category->category_id }}" style="margin-left: 14px; border-left: 2px solid #e9eef5; padding-left: 14px;">
+                                                        @foreach($category->subCategory as $sub)
+                                                            <li class="mb-1">
+                                                                <a href="{{ $getFilterUrl(['category' => $category->category_slug, 'subcategory' => $sub->category_slug]) }}"
+                                                                   class="text-decoration-none d-flex justify-content-between align-items-center gap-2 py-1 {{ $subcategorySlug == $sub->category_slug ? 'text-primary fw-bold' : 'text-dark' }}"
+                                                                   style="font-size: 12.5px; opacity: 0.88;">
+                                                                    <span style="min-width: 0; flex: 1; line-height: 1.3; word-break: break-word;">{{ $sub->category_title }}</span>
+                                                                    <span class="small text-muted flex-shrink-0">({{ $sub->product_count }})</span>
+                                                                </a>
+                                                            </li>
+                                                        @endforeach
+                                                    </ul>
+                                                @endif
                                             </li>
                                         @endforeach
                                     </ul>
@@ -173,10 +199,9 @@
                             <div class="filter-section p-3">
                                 <h5 class="fw-bold mb-3 d-flex justify-content-between align-items-center" style="font-size: 15px;">
                                     Location
-                                   {{-- <i class="feather-chevron-down small text-muted"></i>--}}
                                 </h5>
-                                <div class="filter-list-scroll" style="max-height: 400px; overflow-y: auto;">
-                                    <ul class="filter-list list-unstyled mb-0" style="padding-right: 10px;">
+                                <div class="filter-list-scroll" style="max-height: 400px; overflow-y: auto; overflow-x: hidden;">
+                                    <ul class="filter-list list-unstyled mb-0" style="padding-right: 6px;">
                                         @foreach($stateDetail as $state)
                                             @php
                                                 $isStateActive = ($locationId == $state->state_id);
@@ -192,21 +217,21 @@
                                                 $isOpen = $isStateActive || $hasActiveCity;
                                             @endphp
                                             <li class="mb-2">
-                                                <div class="d-flex justify-content-between align-items-center">
-                                                    <div class="d-flex align-items-center">
-                                                        <a href="javascript:void(0);" class="text-muted me-2 city-toggle" onclick="toggleCities('{{ $state->state_id }}', this)">
-                                                            <i class="feather-{{ $isOpen ? 'minus' : 'plus' }}-square" style="font-size: 16px;"></i>
+                                                <div class="d-flex justify-content-between align-items-center gap-2 px-2 py-1 rounded">
+                                                    <div class="d-flex align-items-center gap-2" style="min-width: 0; flex: 1;">
+                                                        <a href="javascript:void(0);" class="text-muted city-toggle flex-shrink-0" onclick="toggleCities('{{ $state->state_id }}', this)">
+                                                            <i class="feather-{{ $isOpen ? 'minus' : 'plus' }}-square" style="font-size: 15px;"></i>
                                                         </a>
                                                         <a href="{{ $getFilterUrl(['location' => $state->state_id, 'city' => '']) }}"
                                                            class="text-decoration-none {{ $isStateActive ? 'text-primary' : 'text-dark' }}"
-                                                           style="font-size: 14px; font-weight: 600;">
+                                                           style="font-size: 13.5px; font-weight: 600; line-height: 1.35;">
                                                             {{ $state->state_name }}
                                                         </a>
                                                     </div>
-                                                    <span class="badge rounded-pill" style="font-size: 10px; background: #f8f9fa; color: #666; border: 1px solid #eee; font-weight: 500;">{{ $state->product_count }}</span>
+                                                    <span class="badge rounded-pill flex-shrink-0" style="font-size: 10px; background: #f8f9fa; color: #555; border: 1px solid #e6e9ef; font-weight: 600; padding: 4px 8px;">{{ $state->product_count }}</span>
                                                 </div>
 
-                                                <ul class="list-unstyled mt-2 city-list {{ $isOpen ? '' : 'd-none' }}" id="cities_{{ $state->state_id }}" style="margin-left: 8px; border-left: 1px solid #ddd; padding-left: 20px;">
+                                                <ul class="list-unstyled mt-1 mb-2 city-list {{ $isOpen ? '' : 'd-none' }}" id="cities_{{ $state->state_id }}" style="margin-left: 14px; border-left: 2px solid #e9eef5; padding-left: 14px;">
                                                     @foreach($state->cities as $city)
                                                         <li class="mb-1">
                                                             <a href="{{ $getFilterUrl(['location' => $state->state_id, 'city' => $city->city_id]) }}"
@@ -254,68 +279,45 @@
                         </div>
                     </div>
 
+                    <!-- Active Filter Chips -->
+                    @if($categorySlug || $subcategorySlug || $locationId || $cityId || $keyword)
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                            <span class="small text-muted fw-semibold me-1">Active Filters:</span>
+                            @if($keyword)
+                                <a href="{{ $getFilterUrl(['q' => '']) }}" class="badge rounded-pill bg-white text-dark border text-decoration-none px-3 py-2 shadow-sm">
+                                    Search: "{{ $keyword }}" <i class="feather-x ms-1 text-danger"></i>
+                                </a>
+                            @endif
+                            @if($categorySlug)
+                                <a href="{{ $getFilterUrl(['category' => '', 'subcategory' => '']) }}" class="badge rounded-pill bg-white text-dark border text-decoration-none px-3 py-2 shadow-sm">
+                                    {{ $activeCategoryName ?? $categorySlug }} <i class="feather-x ms-1 text-danger"></i>
+                                </a>
+                            @endif
+                            @if($subcategorySlug)
+                                <a href="{{ $getFilterUrl(['subcategory' => '']) }}" class="badge rounded-pill bg-white text-dark border text-decoration-none px-3 py-2 shadow-sm">
+                                    {{ str_replace('-', ' ', ucwords($subcategorySlug)) }} <i class="feather-x ms-1 text-danger"></i>
+                                </a>
+                            @endif
+                            @if($locationId)
+                                @php $activeState = $stateDetail->firstWhere('state_id', $locationId); @endphp
+                                <a href="{{ $getFilterUrl(['location' => '', 'city' => '']) }}" class="badge rounded-pill bg-white text-dark border text-decoration-none px-3 py-2 shadow-sm">
+                                    State: {{ $activeState->state_name ?? $locationId }} <i class="feather-x ms-1 text-danger"></i>
+                                </a>
+                            @endif
+                            @if($cityId)
+                                <a href="{{ $getFilterUrl(['city' => '']) }}" class="badge rounded-pill bg-white text-dark border text-decoration-none px-3 py-2 shadow-sm">
+                                    City Filter <i class="feather-x ms-1 text-danger"></i>
+                                </a>
+                            @endif
+                            <a href="{{ route('machines') }}" class="small text-danger fw-bold ms-1 text-decoration-none">Clear all</a>
+                        </div>
+                    @endif
+
                     <div class="row">
                         <!-- Items -->
                         @if(count($productDetail) > 0) @for($p=0; $p < count($productDetail); $p++)
-                            <div class="col-xl-4 col-lg-6 col-md-6 mb-4">
-                                <div class="featured-venues-item h-100">
-                                    <div class="listing-item listing-item-grid h-100 mb-0 d-flex flex-column" style="background: #fff; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,0.10); transition: 0.3s; border: 1px solid #f0f0f0;">
-                                        <div class="listing-img" style="position: relative; height: 200px; overflow: hidden;">
-                                            @if($productDetail[$p]['product_is_sold'] == '1')
-                                                <div class="fav-item-ls" style="position: absolute; top: 10px; right: 10px; z-index: 2;">
-                                                    <span class="badge bg-danger text-white px-3 py-2" style="font-weight: 700; text-transform: uppercase; border-radius: 6px;">SOLD OUT</span>
-                                                </div>
-                                            @endif
-                                            <a href="{{ url('machines/' . $productDetail[$p]['product_slug']) }}" class="h-100 w-100 d-block">
-                                                @if(count($productDetail[$p]->pimages) > 0)
-                                                    <img src="{{ asset('uploads/product/' . $productDetail[$p]->pimages[0]->pimage_image) }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $productDetail[$p]['product_title'] }}">
-                                                @else
-                                                    <img src="{{ asset('image/product-img.jpg') }}') }}" class="img-fluid h-100 w-100 object-fit-cover" alt="{{ $productDetail[$p]['product_title'] }}">
-                                                @endif
-                                            </a>
-                                        </div>
-                                        <div class="listing-content d-flex flex-column flex-grow-1" style="padding: 20px;">
-                                            <h3 class="listing-title" style="font-size: 17px;">
-                                                <a href="{{ url('machines/' . $productDetail[$p]['product_slug']) }}">{{ $productDetail[$p]['product_title'] }}</a>
-                                            </h3>
-                                            <div class="listing-details-group d-flex justify-content-between align-items-center mb-3">
-                                                <div class="white-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                    <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 40px; height: 22px; font-size: 11px; border-radius: 4px;">
-                                                        Year
-                                                    </span>
-                                                    <span class="text-dark fw-bold" style="font-size: 12px;">{{ $productDetail[$p]['product_model'] ?? 'N/A' }}</span>
-                                                </div>
-                                                <div class="white-bg d-flex align-items-center review shadow-sm py-1 px-2 border rounded">
-                                                    <span class="dark-yellow-bg d-flex align-items-center justify-content-center me-2" style="width: 25px; height: 22px; font-size: 11px; border-radius: 4px;">
-                                                        <i class="feather-map-pin"></i>
-                                                    </span>
-                                                    <span class="text-dark fw-bold" style="font-size: 12px;">{{ $productDetail[$p]->city->city_name ?? 'N/A' }}</span>
-                                                </div>
-                                            </div>
-                                            <div class="listing-details-group coach-btn mb-3 flex-grow-1">
-                                                <p class="mb-0 small text-muted" style="line-height: 1.4;">
-                                                    {!! \Illuminate\Support\Str::limit(strip_tags($productDetail[$p]['product_short_desc']), 90, '...') !!}
-                                                </p>
-                                            </div>
-                                            <div class="avalbity-review mt-auto">
-                                                <ul class="d-block w-100">
-                                                    <li class="w-100 mb-2">
-                                                        <div class="avalibity-datecontent px-3 py-2 border border-primary rounded bg-light text-center">
-                                                            @if(session()->has('customer_id') && session()->has('customer_id') > 0)
-                                                                <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-indian-rupee-sign"></i> {{ \App\Helpers\FormatHelper::formatIndianPrice($productDetail[$p]['product_price'] ?? 15000) }}/-</h5>
-                                                            @else
-                                                                <h5 class="mb-0 fw-bold text-primary"><i class="fa-solid fa-indian-rupee-sign"></i> XXXXX/-</h5>
-                                                            @endif
-                                                        </div>
-                                                    </li>
-                                                    <li class="w-100">
-                                                        <a href="{{ url('machines/' . $productDetail[$p]['product_slug']) }}" class="btn btn-primary w-100 btn-sm py-2">View details</a>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
+                            <div class="col-xl-4 col-lg-6 col-md-6 mb-4 d-flex">
+                                @include('partials.machine-card', ['product' => $productDetail[$p]])
                             </div>
                         @endfor @else
                             <div class="col-12 text-center py-5">
@@ -344,18 +346,20 @@
 @endsection
 @section('page-js')
     <script>
-        function toggleCities(stateId, element) {
-            var target = document.getElementById('cities_' + stateId);
+        function toggleFilterList(targetId, element) {
+            var target = document.getElementById(targetId);
+            if (!target) return;
             var icon = element.querySelector('i');
             if (target.classList.contains('d-none')) {
                 target.classList.remove('d-none');
-                icon.classList.remove('feather-plus-square');
-                icon.classList.add('feather-minus-square');
+                if (icon) { icon.classList.remove('feather-plus-square'); icon.classList.add('feather-minus-square'); }
             } else {
                 target.classList.add('d-none');
-                icon.classList.remove('feather-minus-square');
-                icon.classList.add('feather-plus-square');
+                if (icon) { icon.classList.remove('feather-minus-square'); icon.classList.add('feather-plus-square'); }
             }
+        }
+        function toggleCities(stateId, element) {
+            toggleFilterList('cities_' + stateId, element);
         }
 
         // Sidebar Search Enhancements

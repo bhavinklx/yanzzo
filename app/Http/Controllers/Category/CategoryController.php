@@ -54,6 +54,7 @@ class CategoryController extends Controller
 
         $category = new Category();
         $this->saveUpdateData($category, $request);
+        \App\Helpers\SiteHelper::clearSiteCache();
 
         Session::flash('successMsg', 'Category added successfully');
         return response()->json(['redirect_url' => route('category-list')]);
@@ -73,6 +74,7 @@ class CategoryController extends Controller
 
         $category = Category::findOrFail($request->category_id);
         $this->saveUpdateData($category, $request, true);
+        \App\Helpers\SiteHelper::clearSiteCache();
 
         Session::flash('successMsg', 'Category updated successfully');
         return response()->json(['redirect_url' => route('category-list')]);
@@ -95,6 +97,7 @@ class CategoryController extends Controller
         if (!empty($request->all()))
         {
             Category::where('category_id', $request->category_id)->update(["category_status" => $request->status]);
+            \App\Helpers\SiteHelper::clearSiteCache();
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0){
@@ -112,6 +115,7 @@ class CategoryController extends Controller
         if (!empty($request->all()))
         {
             Category::where('category_id', $request->category_id)->update(["category_home_status" => $request->status]);
+            \App\Helpers\SiteHelper::clearSiteCache();
             if ($request->status == 1) {
                 echo 'Status Activate successfully';
             } else if ($request->status == 0){
@@ -129,6 +133,7 @@ class CategoryController extends Controller
                 }
             }
         }
+        \App\Helpers\SiteHelper::clearSiteCache();
         echo 'Category order changed successfully.';
     }
 
@@ -139,6 +144,7 @@ class CategoryController extends Controller
         $this->deleteFile($category->category_icon);
 
         $category->delete();
+        \App\Helpers\SiteHelper::clearSiteCache();
         return response('Category deleted successfully.');
     }
 

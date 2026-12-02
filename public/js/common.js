@@ -101,13 +101,17 @@ function validate_contact() {
                         $("#contactForm").trigger("reset");
                         setTimeout(function () {
                             $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; color: black !important">Thank You</h2><p style="color: green;">Your message has been submitted. We will contact you shortly</p>');
-                            //window.location = "https://www.artenspace.com/thank-you";
                         }, 100);
-                    } else if (result == 'wrong') {
-                        $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; margin-top: 10px !important;">Robot verification failed, please try again</h2>');
-                        $('#submit').html('Submit');
+                    } else {
+                        $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; margin-top: 10px !important; color: red;">Unable to send message, please check your inputs and try again.</h2>');
+                        $('#submit').html('Submit <i class="feather-arrow-right-circle ms-2"></i>');
                         $('#submit').prop('disabled', false);
                     }
+                },
+                error: function () {
+                    $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; margin-top: 10px !important; color: red;">Unable to send message right now. Please try again.</h2>');
+                    $('#submit').html('Submit <i class="feather-arrow-right-circle ms-2"></i>');
+                    $('#submit').prop('disabled', false);
                 }
             });
         }, 100);
@@ -115,19 +119,6 @@ function validate_contact() {
         $('#common_msg').html('Your entry is not valid. Please correct it and submit again.');
         return false;
     }
-}
-
-window.onload = () => {
-    //set local storage
-    localStorage.setItem('isLoader', 'true');
-    if (localStorage.getItem('isLoader') === 'true') {
-        $('#overlay-loader').hide();
-    }
-};
-
-// Clear localStorage
-window.onbeforeunload = () => {
-    localStorage.removeItem('isLoader');
 }
 
 //for register popup
@@ -192,59 +183,46 @@ function forgot_popup() {
     $('#forgot-modal').modal("show");
 }
 
-function validate_signup() {
-    var emailFilter = /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,4}))$/;
-    var email = $('#user_email').val();
-    var mobile = $('#user_mobile').val();
-    var gst = $('#user_gst').val();
+async function validate_signup() {
+    var email = $('#user_email').val().trim();
+    var mobile = $('#user_mobile').val().trim();
     var error = false;
 
-    if ($('#user_name').val() == '') {
+    if ($('#user_name').val().trim() == '') {
         error = true;
-        $('#uname_msg').html('Please enter your name');
-        $('#uname_msg').css({ 'color': 'red' });
+        $('#uname_msg').html('Please enter your name').css({ 'color': 'red' });
     } else {
         $('#uname_msg').html('');
     }
 
-    if (validate_email(email)) {
-        error = true;
-    } else {
-    }
-
-    if (validate_mobile(mobile)) {
-        error = true;
-    } else {
-    }
-
-    /*if ($('#user_mobile').val() == '') {
-     error = true;
-     $('#umobile_msg').html('Please enter your mobile number');
-     $('#umobile_msg').css({'color':'red'});
-     } else {
-     $('#umobile_msg').html('');
-     }*/
-
     if ($('#user_password').val() == '') {
         error = true;
-        $('#upass_msg').html('Please enter your password');
-        $('#upass_msg').css({ 'color': 'red' });
+        $('#upass_msg').html('Please enter your password').css({ 'color': 'red' });
+    } else if ($('#user_password').val().length < 6) {
+        error = true;
+        $('#upass_msg').html('Password must be at least 6 characters').css({ 'color': 'red' });
     } else {
         $('#upass_msg').html('');
     }
 
     if ($("#user_tc").prop("checked") == false) {
         error = true;
-        $('#user_tc_msg').html('Please accept Terms and Condition');
-        $('#user_tc_msg').css('color', 'red');
-        //$('#c_check').css({'border' : '1px solid red','margin-bottom':'0px','margin-left':'15px','padding-left': '1px','border-radius':'3px'});
+        $('#user_tc_msg').html('Please accept Terms and Condition').css('color', 'red');
     } else {
-        //$('#c_check').css({'border' : 'none','margin-bottom':'0px !important','margin-left':'0px !important','padding-left': '0px'});
         $('#user_tc_msg').html("");
     }
 
+    $('#signupBtn').attr('disabled', true);
+    try {
+        var results = await Promise.all([validate_email(email), validate_mobile(mobile)]);
+        if (results[0] || results[1]) {
+            error = true;
+        }
+    } catch (e) {
+        error = true;
+    }
+
     if (error == false) {
-        $('#signupBtn').attr('disabled', true);
         var frmData = $('#signup_form').serialize();
         $.ajax({
             headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
@@ -253,65 +231,72 @@ function validate_signup() {
             data: frmData + '&act=validate_signup',
             dataType: 'json',
             success: function (response) {
-                $('#signup_form').find('input:text, input:password, select, textarea').val('');
-                $('#signup_form').find('input:radio, input:checkbox').prop('checked', false);
-
                 $('#signupBtn').attr('disabled', false);
-                $('#form-area-signup').html(response.otp_form);
-                $('#resend_otp').show();
+                if (response && response.message === 'success') {
+                    $('#signup_form').find('input:text, input:password, select, textarea').val('');
+                    $('#signup_form').find('input:radio, input:checkbox').prop('checked', false);
+                    $('#form-area-signup').html(response.otp_form);
+                    $('#resend_otp').show();
+                } else if (response && response.msg_text) {
+                    $('#user_tc_msg').html(response.msg_text).css('color', 'red');
+                }
+            },
+            error: function (xhr) {
+                $('#signupBtn').attr('disabled', false);
+                var msg = (xhr.responseJSON && xhr.responseJSON.msg_text) ? xhr.responseJSON.msg_text : 'Registration failed. Please check your details.';
+                $('#user_tc_msg').html(msg).css('color', 'red');
             }
         });
+    } else {
+        $('#signupBtn').attr('disabled', false);
     }
+    return false;
 }
 
-//Check Email valid or not
+// Check Email valid or not asynchronously
 function validate_email(email) {
-    var error = false;
-    var user = $.ajax({
-        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-        url: "/validate-email",
-        type: "POST",
-        data: { act: 'validate_email', email: email },
-        async: false,
-        global: false,
-        success: function (message) {
-            if (message != '') {
-                $('#uemail_msg').html(message);
-                $('#uemail_msg').css({ 'color': 'red', 'font-size': '15px' });
-            } else {
-                $('#uemail_msg').html('');
+    return new Promise(function (resolve) {
+        $.ajax({
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            url: "/validate-email",
+            type: "POST",
+            data: { act: 'validate_email', email: email },
+            success: function (message) {
+                if (message != '') {
+                    $('#uemail_msg').html(message).css({ 'color': 'red', 'font-size': '15px' });
+                } else {
+                    $('#uemail_msg').html('');
+                }
+                resolve(message);
+            },
+            error: function () {
+                resolve('Unable to validate email');
             }
-            return message;
-        }
-    }).responseText;
-    if (user != "") {
-        return user;
-    }
+        });
+    });
 }
 
-//Check Mobile Number valid or not
+// Check Mobile Number valid or not asynchronously
 function validate_mobile(mobile) {
-    var error = false;
-    var user = $.ajax({
-        headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-        url: "/validate-mobile",
-        type: "POST",
-        data: { act: "validate_mobile", mobile: mobile },
-        async: false,
-        global: false,
-        success: function (message) {
-            if (message != '') {
-                $('#umobile_msg').html(message);
-                $('#umobile_msg').css({ 'color': 'red', 'font-size': '15px' });
-            } else {
-                $('#umobile_msg').html('');
+    return new Promise(function (resolve) {
+        $.ajax({
+            headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+            url: "/validate-mobile",
+            type: "POST",
+            data: { act: "validate_mobile", mobile: mobile },
+            success: function (message) {
+                if (message != '') {
+                    $('#umobile_msg').html(message).css({ 'color': 'red', 'font-size': '15px' });
+                } else {
+                    $('#umobile_msg').html('');
+                }
+                resolve(message);
+            },
+            error: function () {
+                resolve('Unable to validate mobile');
             }
-            return message;
-        }
-    }).responseText;
-    if (user != "") {
-        return user;
-    }
+        });
+    });
 }
 
 function resend_otp() {
@@ -632,114 +617,6 @@ function reset_password() {
         });
     }
 };
-
-//for franchise
-function validate_franchise() {
-    var current_path = window.location.pathname.split('/').pop();
-    //alert('Hello')
-    $('#common_msg').html('');
-    var emailFilter = /^(([^<>()[\]\\.,;:\s@\"]+(\.[^<>()[\]\\.,;:\s@\"]+)*)|(\".+\"))@((\[[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}\])|(([a-zA-Z\-0-9]+\.)+[a-zA-Z]{2,4}))$/;
-    var email = $('#inquiry_email').val();
-    var mobile = $('#inquiry_mobile').val();
-    var error = false;
-
-    if ($('#inquiry_company').val() == '') {
-        error = true;
-        $('#inquiry_company').css('border', '1px solid red');
-    } else {
-        $('#inquiry_company').css('border', '');
-    }
-
-    if ($('#inquiry_name').val() == '') {
-        error = true;
-        $('#inquiry_name').css('border', '1px solid red');
-    } else {
-        $('#inquiry_name').css('border', '');
-    }
-
-    if ($('#inquiry_email').val() == '') {
-        error = true;
-        $('#inquiry_email').css('border', '1px solid red');
-    } else if (email != '' && !(emailFilter.test(email))) {
-        error = true;
-        $('#inquiry_email').css('border', '1px solid red');
-    } else {
-        $('#inquiry_email').css('border', '');
-    }
-
-    if ($('#inquiry_mobile').val() == '') {
-        error = true;
-        $('#inquiry_mobile').css('border', '1px solid red');
-    } else if (mobile.length < 10) {
-        error = true;
-        $('#inquiry_mobile').css('border', '1px solid red');
-    } else {
-        $('#inquiry_mobile').css('border', '');
-    }
-
-    if ($('#inquiry_city').val() == '') {
-        error = true;
-        $('#inquiry_city').css('border', '1px solid red');
-    } else {
-        $('#inquiry_city').css('border', '');
-    }
-
-    if ($('#inquiry_state').val() == '') {
-        error = true;
-        $('#inquiry_state').css('border', '1px solid red');
-    } else {
-        $('#inquiry_state').css('border', '');
-    }
-
-    if ($('#inquiry_zipcode').val() == '') {
-        error = true;
-        $('#inquiry_zipcode').css('border', '1px solid red');
-    } else {
-        $('#inquiry_zipcode').css('border', '');
-    }
-
-    if (error == false) {
-        var company = $('#inquiry_company').val();
-        var name = $('#inquiry_name').val();
-        var email = $('#inquiry_email').val();
-        var country = $('#country').val();
-        var prefix = $('#prefix').val();
-        var mobile = $('#inquiry_mobile').val();
-        var city = $('#inquiry_city').val();
-        var state = $('#inquiry_state').val();
-        var zipcode = $('#inquiry_zipcode').val();
-        $('#submit').html('<img src="https://artenspace.com/public/img/loader.gif" width="40px">');
-        $('#submit').prop('disabled', true);
-
-        setTimeout(function () {
-            $.ajax({
-                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
-                url: "/franchise-insert",
-                type: "POST",
-                data: { act: "franchise", company: company, name: name, email: email, country: country, prefix: prefix, mobile: mobile, city: city, state: state, zipcode: zipcode },
-                success: function (result) {
-                    if (result == 'success') {
-                        $("#franchiseForm").fadeOut(500);
-                        $('#submit').prop('disabled', false);
-                        $("#franchiseForm").trigger("reset");
-                        $(".save-changes").hide();
-                        setTimeout(function () {
-                            $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; color: black !important">Thank You</h2><p style="color: black;">Your message has been submitted. We will contact you shortly</p>');
-                            //window.location = "https://www.artenspace.com/thank-you";
-                        }, 100);
-                    } else if (result == 'wrong') {
-                        $('#thankMsg').html('<h2 style="margin-bottom: 0 !important; margin-top: 10px !important;">Robot verification failed, please try again</h2>');
-                        $('#submit').html('Submit');
-                        $('#submit').prop('disabled', false);
-                    }
-                }
-            });
-        }, 100);
-    } else {
-        $('#common_msg').html('Your entry is not valid. Please correct it and submit again.');
-        return false;
-    }
-}
 
 // for forgot otp verify
 function logout() {
