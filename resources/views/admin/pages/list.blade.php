@@ -56,7 +56,7 @@
                                             <div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="{{ $pages->page_id }}"></div>
                                         </td>
                                         <td>{{ $pages->page_title }}</td>
-                                        <td>{{ date('d-m-Y h:i:s A', strtotime($pages->created_at)) }}</td>
+                                        <td>{{ $pages->created_at ? date('d-m-Y h:i A', strtotime($pages->created_at)) : '--' }}</td>
                                         <td>
                                             @if($pages->page_status=='1')
                                                 <div id="td_status_{{ $pages->page_id }}"><a href="javascript:void(0)" onclick="change_status('{{ $pages->page_id }}',0)" ><span class="badge bg-success">Active</span></a></div>
@@ -80,6 +80,9 @@
                                         </td>
                                         <td>
                                             <div class="d-inline-flex gap-1">
+                                                @if(!empty($pages->page_slug))
+                                                    <a href="{{ url($pages->page_slug === 'home' ? '/' : $pages->page_slug) }}" target="_blank" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="View on Website"> <i class="ri-external-link-line"></i> </a>
+                                                @endif
                                                 @if($pages->page_id > 1)
                                                     @if(auth()->user()->can('pages-delete'))
                                                         <button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $pages->page_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Page"> <i class="ri-delete-bin-line"></i> </button>
@@ -100,8 +103,8 @@
                                             <td>
                                                 <div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="{{ $subPages->page_id }}"></div>
                                             </td>
-                                            <td>&nbsp; <img src="{{ url("assets/img/arrow-01.gif") }}">&nbsp; {{ $subPages->page_title }}</td>
-                                            <td>{{ date('d-m-Y h:i:s A', strtotime($subPages->created_at)) }}</td>
+                                            <td>&nbsp; <img src="{{ asset('assets/img/arrow-01.gif') }}">&nbsp; {{ $subPages->page_title }}</td>
+                                            <td>{{ $subPages->created_at ? date('d-m-Y h:i A', strtotime($subPages->created_at)) : '--' }}</td>
                                             <td>
                                                 @if($subPages->page_status=='1')
                                                     <div id="td_status_{{ $subPages->page_id }}"><a href="javascript:void(0)" onclick="change_status('{{ $subPages->page_id }}',0)" ><span class="badge bg-success">Active</span></a></div>
@@ -125,6 +128,9 @@
                                             </td>
                                             <td>
                                                 <div class="d-inline-flex gap-1">
+                                                    @if(!empty($subPages->page_slug))
+                                                        <a href="{{ url($subPages->page_slug === 'home' ? '/' : $subPages->page_slug) }}" target="_blank" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="View on Website"> <i class="ri-external-link-line"></i> </a>
+                                                    @endif
                                                     @if(auth()->user()->can('pages-delete'))
                                                         <button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal('{{ $subPages->page_id }}');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Page"> <i class="ri-delete-bin-line"></i> </button>
                                                     @endif
@@ -178,10 +184,18 @@
         var page_length = 25;
         var table = $("#basicExample").DataTable({
             pageLength: 25,
+            order: [],
+            columnDefs: [
+                { orderable: false, targets: [0, 3, 4, 5, 6] }
+            ],
             language: {
                 lengthMenu: "Display _MENU_ Records Per Page",
                 info: "Showing Page _PAGE_ of _PAGES_",
             },
+            drawCallback: function () {
+                $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
+            }
         });
 
         $(document).ready(function () {
@@ -339,14 +353,15 @@
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + page_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
+                    adminToast(response || 'Page deleted successfully.');
                     table
                             .row($('#row_' + page_id))
                             .remove()
                             .draw(false);
+                },
+                error: function () {
+                    $('#deleteModal').modal('hide');
+                    adminToast('Failed to delete page.', 'error');
                 }
             });
         }

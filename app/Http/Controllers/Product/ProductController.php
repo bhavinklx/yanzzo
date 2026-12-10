@@ -138,7 +138,12 @@ class ProductController extends Controller
             SUM(CASE WHEN product_is_sold = '1' THEN 1 ELSE 0 END) as sold
         ")->first();
 
-        return view('admin.product.list', compact('stats'));
+        $categories = Category::select('category_id', 'category_title')
+            ->where('category_parent', '0')
+            ->orderBy('category_title')
+            ->get();
+
+        return view('admin.product.list', compact('stats', 'categories'));
     }
 
     public function load_table(Request $request)
@@ -167,6 +172,10 @@ class ProductController extends Controller
 
         if ($request->filled('sold') && in_array($request->sold, ['0', '1'], true)) {
             $productDetail->where('product_is_sold', $request->sold);
+        }
+
+        if ($request->filled('category_id') && (int) $request->category_id > 0) {
+            $productDetail->where('category_id', (int) $request->category_id);
         }
 
         $productDetail->orderBy('product_id', 'DESC');
@@ -209,10 +218,17 @@ class ProductController extends Controller
                 return '<div id="td_status_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_status(' . $product->product_id . ',1)"><span class="badge badge-warning-light-bg">Pending / Inactive</span></a></div>';
             })
             ->editColumn('sold_status', function ($product) {
+                $canEdit = auth()->user()->can('product-edit');
                 if ($product->product_is_sold == '1') {
-                    return '<span class="badge badge-danger-bg">Sold</span>';
+                    $badge = '<span class="badge badge-danger-bg">Sold</span>';
+                    return $canEdit
+                        ? '<div id="td_sold_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_sold_status(' . $product->product_id . ',0)" data-bs-toggle="tooltip" data-bs-title="Mark as Available">' . $badge . '</a></div>'
+                        : $badge;
                 }
-                return '<span class="badge badge-success-light-bg">Available</span>';
+                $badge = '<span class="badge badge-success-light-bg">Available</span>';
+                return $canEdit
+                    ? '<div id="td_sold_' . $product->product_id . '"><a href="javascript:void(0)" onclick="change_sold_status(' . $product->product_id . ',1)" data-bs-toggle="tooltip" data-bs-title="Mark as Sold">' . $badge . '</a></div>'
+                    : $badge;
             })
             ->editColumn('action', function ($product) {
                 $action = '<div class="d-inline-flex gap-1">';
@@ -255,6 +271,20 @@ class ProductController extends Controller
 
         Product::where('product_id', $request->product_id)->update(['product_status' => $request->status]);
         return response($request->status == 1 ? 'Product approved / activated successfully' : 'Product marked inactive successfully');
+    }
+
+    public function change_sold_status(Request $request)
+    {
+        if (!$request->ajax()) {
+            abort(403, 'No direct script access allowed');
+        }
+        $request->validate([
+            'product_id' => 'required|integer',
+            'sold' => 'required|in:0,1',
+        ]);
+
+        Product::where('product_id', $request->product_id)->update(['product_is_sold' => $request->sold]);
+        return response($request->sold == 1 ? 'Product marked as Sold' : 'Product marked as Available');
     }
 
     public function bulk_action(Request $request)
@@ -368,6 +398,7 @@ class ProductController extends Controller
             'product_meta_desc' => $request->product_meta_desc,
             'product_listing_id' => $product->product_listing_id,
             'product_status' => $isUpdate ? ($request->product_status ?? $product->product_status ?? '1') : '1',
+            'product_is_sold' => $isUpdate ? ($request->product_is_sold ?? $product->product_is_sold ?? '0') : '0',
         ]);
 
         $product->save();

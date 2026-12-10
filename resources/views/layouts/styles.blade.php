@@ -1,18 +1,18 @@
 <!-- Bootstrap CSS -->
-<link rel="stylesheet" href="{{ url('css/bootstrap.min.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/owl-carousel/owl.carousel.min.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/owl-carousel/owl.theme.default.min.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/aos/aos.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/select2/css/select2.min.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/fontawesome/css/fontawesome.min.css') }}">
-<link rel="stylesheet" href="{{ url('plugins/fontawesome/css/all.min.css') }}">
+<link rel="stylesheet" href="{{ asset('css/bootstrap.min.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/owl-carousel/owl.carousel.min.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/owl-carousel/owl.theme.default.min.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/aos/aos.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/select2/css/select2.min.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/fontawesome/css/fontawesome.min.css') }}">
+<link rel="stylesheet" href="{{ asset('plugins/fontawesome/css/all.min.css') }}">
 <!-- Feathericon CSS -->
-<link rel="stylesheet" href="{{ url('css/feather.css') }}">
+<link rel="stylesheet" href="{{ asset('css/feather.css') }}">
 <link rel="stylesheet" href="{{ \App\Helpers\SiteHelper::versionedAsset('css/style.css') }}">
-<link rel="stylesheet" type="text/css" href="{{ url('build/css/intlTelInput.css') }}">
+<link rel="stylesheet" type="text/css" href="{{ \App\Helpers\SiteHelper::versionedAsset('plugins/intl-tel-input/css/intlTelInput.min.css') }}">
 <!-- jQuery & Bootstrap -->
-<script src="{{ url('js/jquery-3.7.1.min.js') }}"></script>
-<script src="{{ url('js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('js/jquery-3.7.1.min.js') }}"></script>
+<script src="{{ asset('js/bootstrap.bundle.min.js') }}"></script>
 
 <style>
     /* Global Form Styling matched to Seller Inquiry */
@@ -67,6 +67,37 @@
         font-size: 12px;
         margin-bottom: 10px;
         display: block;
+    }
+
+    /* Country Flag Phone Input (intl-tel-input) */
+    .iti {
+        width: 100%;
+    }
+    .iti__flag {
+        background-image: url("{{ asset('plugins/intl-tel-input/img/flags.png') }}");
+    }
+    @media (-webkit-min-device-pixel-ratio: 2), (min-resolution: 192dpi) {
+        .iti__flag {
+            background-image: url("{{ asset('plugins/intl-tel-input/img/flags@2x.png') }}");
+        }
+    }
+    .iti--separate-dial-code .iti__selected-flag {
+        background-color: rgba(0, 0, 0, 0.03);
+        border-radius: 6px 0 0 6px;
+        padding: 0 8px 0 10px;
+    }
+    .iti--separate-dial-code .iti__selected-dial-code {
+        margin-left: 6px;
+        font-size: 14px;
+        color: #333;
+        font-weight: 500;
+    }
+    .iti__country-list {
+        z-index: 1065;
+    }
+    .input-space .iti--allow-dropdown .form-control,
+    .input-space .iti--separate-dial-code .form-control {
+        padding-left: 88px;
     }
 
     /* Contact Page Info Cards */

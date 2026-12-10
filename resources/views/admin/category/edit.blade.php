@@ -127,13 +127,13 @@
                                 <script type="text/javascript">
                                     CKEDITOR.replace( 'category_desc',
                                             {
-                                                filebrowserBrowseUrl : '{{ url('assets/ckfinder/ckfinder.html') }}',
-                                                filebrowserUploadUrl : '{{ url('assets/ckfinder/userfiles') }}',
-                                                filebrowserImageBrowseUrl : '{{ url('assets/ckfinder/ckfinder.html?Type=Images') }}',
-                                                filebrowserFlashBrowseUrl : '{{ url('assets/ckfinder/ckfinder.html?Type=Flash') }}',
-                                                filebrowserUploadUrl : '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
-                                                filebrowserImageUploadUrl : '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
-                                                filebrowserFlashUploadUrl : '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
+                                                filebrowserBrowseUrl : '{{ asset('assets/ckfinder/ckfinder.html') }}',
+                                                filebrowserUploadUrl : '{{ asset('assets/ckfinder/userfiles') }}',
+                                                filebrowserImageBrowseUrl : '{{ asset('assets/ckfinder/ckfinder.html?Type=Images') }}',
+                                                filebrowserFlashBrowseUrl : '{{ asset('assets/ckfinder/ckfinder.html?Type=Flash') }}',
+                                                filebrowserUploadUrl : '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
+                                                filebrowserImageUploadUrl : '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
+                                                filebrowserFlashUploadUrl : '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
                                                 enterMode: CKEDITOR.ENTER_P,
                                             }
                                     );

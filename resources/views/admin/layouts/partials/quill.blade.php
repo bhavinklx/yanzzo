@@ -1,8 +1,8 @@
 @pushOnce('vendor-css')
-    <link rel="stylesheet" href="{{ url('assets/vendor/quill/quill.core.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/quill/quill.core.css') }}">
 @endPushOnce
 
 @pushOnce('vendor-js')
-    <script src="{{ url('assets/vendor/quill/quill.min.js') }}"></script>
-    <script src="{{ url('assets/vendor/quill/custom.js') }}"></script>
+    <script src="{{ asset('assets/vendor/quill/quill.min.js') }}"></script>
+    <script src="{{ asset('assets/vendor/quill/custom.js') }}"></script>
 @endPushOnce
