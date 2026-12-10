@@ -1,3 +1,3 @@
 @pushOnce('vendor-js')
-    <script src="{{ url('assets/vendor/apex/apexcharts.min.js') }}"></script>
+    <script src="{{ asset('assets/vendor/apex/apexcharts.min.js') }}"></script>
 @endPushOnce

@@ -16,6 +16,10 @@
 /public/build
 /public/hot
 /public/storage
+/public/uploads
+/composer.json
+/composer.lock
+/package-lock.json
 /storage/*.key
 /storage/pail
 /vendor

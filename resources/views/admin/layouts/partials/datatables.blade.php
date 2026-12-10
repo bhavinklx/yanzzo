@@ -1,11 +1,11 @@
 @pushOnce('vendor-css')
-    <link rel="stylesheet" href="{{ url('assets/vendor/datatables/dataTables.bs5.css') }}">
-    <link rel="stylesheet" href="{{ url('assets/vendor/datatables/dataTables.bs5-custom.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/datatables/dataTables.bs5.css') }}">
+    <link rel="stylesheet" href="{{ asset('assets/vendor/datatables/dataTables.bs5-custom.css') }}">
 @endPushOnce
 
 @pushOnce('vendor-js')
-    <script src="{{ url('assets/vendor/datatables/dataTables.min.js') }}"></script>
-    <script src="{{ url('assets/vendor/datatables/dataTables.bootstrap.min.js') }}"></script>
+    <script src="{{ asset('assets/vendor/datatables/dataTables.min.js') }}"></script>
+    <script src="{{ asset('assets/vendor/datatables/dataTables.bootstrap.min.js') }}"></script>
 @endPushOnce
 
 @if(!empty($sortable))

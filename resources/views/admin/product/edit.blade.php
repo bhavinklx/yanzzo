@@ -36,15 +36,27 @@
                     <div class="card">
                         <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
                             <h5 class="card-title mb-0">Edit Product</h5>
-                            <div class="d-flex align-items-center gap-2">
-                                <label class="form-label mb-0 small fw-semibold text-muted text-nowrap" for="product_status">Listing Status:</label>
-                                <select class="form-select form-select-sm fw-semibold {{ $productDetail->product_status == '1' ? 'border-success text-success' : 'border-warning text-warning' }}"
-                                        id="product_status"
-                                        name="product_status"
-                                        style="width: auto; min-width: 165px;">
-                                    <option value="1" {{ $productDetail->product_status == '1' ? 'selected' : '' }}>Active</option>
-                                    <option value="0" {{ $productDetail->product_status == '0' ? 'selected' : '' }}>Pending / Inactive</option>
-                                </select>
+                            <div class="d-flex flex-wrap align-items-center gap-3">
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="form-label mb-0 small fw-semibold text-muted text-nowrap" for="product_status">Listing Status:</label>
+                                    <select class="form-select form-select-sm fw-semibold {{ $productDetail->product_status == '1' ? 'border-success text-success' : 'border-warning text-warning' }}"
+                                            id="product_status"
+                                            name="product_status"
+                                            style="width: auto; min-width: 155px;">
+                                        <option value="1" {{ $productDetail->product_status == '1' ? 'selected' : '' }}>Active</option>
+                                        <option value="0" {{ $productDetail->product_status == '0' ? 'selected' : '' }}>Pending / Inactive</option>
+                                    </select>
+                                </div>
+                                <div class="d-flex align-items-center gap-2">
+                                    <label class="form-label mb-0 small fw-semibold text-muted text-nowrap" for="product_is_sold">Sold Status:</label>
+                                    <select class="form-select form-select-sm fw-semibold {{ $productDetail->product_is_sold == '1' ? 'border-danger text-danger' : 'border-primary text-primary' }}"
+                                            id="product_is_sold"
+                                            name="product_is_sold"
+                                            style="width: auto; min-width: 120px;">
+                                        <option value="0" {{ $productDetail->product_is_sold != '1' ? 'selected' : '' }}>Available</option>
+                                        <option value="1" {{ $productDetail->product_is_sold == '1' ? 'selected' : '' }}>Sold</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                         <div class="card-body">
@@ -220,12 +232,12 @@
                                     <textarea id="product_desc" name="product_desc">{{ $productDetail->product_desc }}</textarea>
                                     <script type="text/javascript">
                                         CKEDITOR.replace('product_desc', {
-                                            filebrowserBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html') }}',
-                                            filebrowserImageBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html?Type=Images') }}',
-                                            filebrowserFlashBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html?Type=Flash') }}',
-                                            filebrowserUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
-                                            filebrowserImageUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
-                                            filebrowserFlashUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
+                                            filebrowserBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html') }}',
+                                            filebrowserImageBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html?Type=Images') }}',
+                                            filebrowserFlashBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html?Type=Flash') }}',
+                                            filebrowserUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
+                                            filebrowserImageUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
+                                            filebrowserFlashUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
                                             enterMode: CKEDITOR.ENTER_P
                                         });
                                     </script>
@@ -235,12 +247,12 @@
                                     <textarea id="product_specification" name="product_specification">{{ $productDetail->product_specification }}</textarea>
                                     <script type="text/javascript">
                                         CKEDITOR.replace('product_specification', {
-                                            filebrowserBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html') }}',
-                                            filebrowserImageBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html?Type=Images') }}',
-                                            filebrowserFlashBrowseUrl: '{{ url('assets/ckfinder/ckfinder.html?Type=Flash') }}',
-                                            filebrowserUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
-                                            filebrowserImageUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
-                                            filebrowserFlashUploadUrl: '{{ url('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
+                                            filebrowserBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html') }}',
+                                            filebrowserImageBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html?Type=Images') }}',
+                                            filebrowserFlashBrowseUrl: '{{ asset('assets/ckfinder/ckfinder.html?Type=Flash') }}',
+                                            filebrowserUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Files') }}',
+                                            filebrowserImageUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Images') }}',
+                                            filebrowserFlashUploadUrl: '{{ asset('assets/ckfinder/core/connector/php/connector.php?command=QuickUpload&type=Flash') }}',
                                             enterMode: CKEDITOR.ENTER_P
                                         });
                                     </script>

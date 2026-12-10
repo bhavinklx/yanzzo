@@ -5,7 +5,7 @@
 @section('canonical', url('/seller-inquiry'))
 
 @section('page-css')
-<link rel="stylesheet" href="{{ url('assets/vendor/dropzone/dropzone.min.css') }}">
+<link rel="stylesheet" href="{{ asset('assets/vendor/dropzone/dropzone.min.css') }}">
 <style>
     /* Dropzone Custom Styling for Seller Machine Photos */
     #product-images-upload {
@@ -303,7 +303,7 @@
 @endsection
 
 @section('page-js')
-<script src="{{ url('assets/vendor/dropzone/dropzone.min.js') }}"></script>
+<script src="{{ asset('assets/vendor/dropzone/dropzone.min.js') }}"></script>
 <script>
 Dropzone.autoDiscover = false;
 $(document).ready(function() {

@@ -11,7 +11,7 @@
                 <a href="{{ route('dashboard') }}">Home</a>
             </li>
             <li class="breadcrumb-item text-primary" aria-current="page">
-                Add Testimonial
+                Edit Testimonial
             </li>
         </ol>
         <!-- Breadcrumb ends -->
@@ -28,7 +28,7 @@
                 <div class="col-sm-12">
                     <div class="card">
                         <div class="card-header">
-                            <h5 class="card-title">Add Testimonial</h5>
+                            <h5 class="card-title">Edit Testimonial</h5>
                         </div>
                         <div class="card-body">
                             <div class="row g-3">
@@ -91,7 +91,7 @@
                                             Cancel
                                         </a>
                                         <button type="submit" name="submit" class="btn btn-primary">
-                                            Add Testimonial
+                                            Update Testimonial
                                         </button>
                                     </div>
                                 </div>

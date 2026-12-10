@@ -12,7 +12,7 @@
 
 <!-- App header starts -->
 <div class="app-header d-flex align-items-center justify-content-between">
-    <!-- Toggle buttons starts -->
+    <!-- Toggle buttons & Brand Logo starts -->
     <div class="d-flex align-items-center gap-2">
         <button type="button" class="toggle-sidebar" title="Toggle Menu">
             <i class="ri-menu-line"></i>
@@ -20,8 +20,13 @@
         <button type="button" class="pin-sidebar" title="Collapse / Pin Sidebar">
             <i class="ri-menu-fold-line"></i>
         </button>
+        <a href="{{ route('dashboard') }}"
+           class="header-brand-pill d-inline-flex align-items-center bg-white rounded-3 px-2 py-1 shadow-sm ms-1 text-decoration-none"
+           title="Yanzzo Admin Dashboard">
+            <img src="{{ asset('image/logo.png') }}" alt="Yanzzo" class="header-brand-logo">
+        </a>
     </div>
-    <!-- Toggle buttons ends -->
+    <!-- Toggle buttons & Brand Logo ends -->
 
     <!-- App header actions starts -->
     <div class="header-actions d-flex align-items-center gap-2">

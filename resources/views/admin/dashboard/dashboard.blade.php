@@ -27,7 +27,7 @@
                     <div class="card-body">
                         <div class="d-flex flex-column align-items-center text-center">
                             <div class="icon-box xl bg-primary-subtle rounded-5 mb-2 no-shadow">
-                                <i class="ri-shopping-bag-3-line fs-1 text-primary"></i>
+                                <i class="ri-tools-line fs-1 text-primary"></i>
                             </div>
                             <h2 class="text-primary fw-bold mb-1">{{ number_format($totalProducts) }}</h2>
                             <h6 class="text-muted mb-2">Total Products</h6>
@@ -384,7 +384,7 @@
             @json($customerDaily),
             @json($movingAverage),
             'Users',
-            ['#116aef', '#f59e0b']
+            ['#2d4487', '#f4b400']
         );
 
         buildTrendChart(
@@ -393,7 +393,7 @@
             @json($productDaily),
             @json($productMovingAverage),
             'Listings',
-            ['#0d9488', '#6366f1']
+            ['#0d6e7a', '#2d4487']
         );
     </script>
 @endsection

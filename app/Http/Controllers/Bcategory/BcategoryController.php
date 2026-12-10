@@ -92,7 +92,7 @@ class BcategoryController extends Controller
                 return $bcategory->bcategory_title;
             })
             ->editColumn("date", function ($bcategory) {
-                return date('d-m-Y h:i A', strtotime($bcategory->created_at));
+                return $bcategory->created_at ? date('d-m-Y h:i A', strtotime($bcategory->created_at)) : '--';
             })
             ->editColumn("status", function ($bcategory) {
                 if ($bcategory->bcategory_status == '1') {

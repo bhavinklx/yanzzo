@@ -73,7 +73,7 @@ class TestimonialController extends Controller
                 }
             })
             ->editColumn("date", function ($testimonial){
-                return date('d-m-Y h:i A', strtotime($testimonial->created_at));
+                return $testimonial->created_at ? date('d-m-Y h:i A', strtotime($testimonial->created_at)) : '--';
             })
             ->editColumn("status", function ($testimonial) {
                 if ($testimonial->testimonial_status == '1') {
@@ -88,7 +88,7 @@ class TestimonialController extends Controller
                     $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $testimonial->testimonial_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Testimonial"> <i class="ri-delete-bin-line"></i> </button>';
                 }
                 if (auth()->user()->can('testimonial-edit')) {
-                    $action.= '<a href="'.route("testimonial-edit", ['id' => $testimonial->testimonial_id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Patient"> <i class="ri-edit-box-line"></i> </a>';
+                    $action.= '<a href="'.route("testimonial-edit", ['id' => $testimonial->testimonial_id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Testimonial"> <i class="ri-edit-box-line"></i> </a>';
                 }
                 $action.= '</div>';
                 return $action;
