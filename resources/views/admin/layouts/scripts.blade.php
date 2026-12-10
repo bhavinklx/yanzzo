@@ -1,15 +1,15 @@
-<script src="{{ url('assets/js/bootstrap.bundle.min.js') }}"></script>
+<script src="{{ asset('assets/js/bootstrap.bundle.min.js') }}"></script>
 
 <!-- Overlay Scroll JS -->
-<script src="{{ url('assets/vendor/overlay-scroll/jquery.overlayScrollbars.min.js') }}"></script>
-<script src="{{ url('assets/vendor/overlay-scroll/custom-scrollbar.js') }}"></script>
+<script src="{{ asset('assets/vendor/overlay-scroll/jquery.overlayScrollbars.min.js') }}"></script>
+<script src="{{ asset('assets/vendor/overlay-scroll/custom-scrollbar.js') }}"></script>
 
 <!-- Page-specific Vendor JS -->
 @stack('vendor-js')
 @stack('vendor-js-extra')
 
 <!-- Core Admin JS -->
-<script src="{{ url('assets/js/custom.js') }}"></script>
+<script src="{{ asset('assets/js/custom.js') }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>

@@ -398,7 +398,7 @@
                         <ul class="nav nav-tabs" id="customerDetailTabs" role="tablist">
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link active fw-semibold" id="machines-tab" data-bs-toggle="tab" data-bs-target="#machinesPane" type="button" role="tab" aria-controls="machinesPane" aria-selected="true">
-                                    <i class="ri-shopping-bag-3-line me-1"></i> Listed Machines
+                                    <i class="ri-tools-line me-1"></i> Listed Machines
                                     <span class="badge bg-primary-subtle text-primary ms-1">{{ $productStats['total'] }}</span>
                                 </button>
                             </li>

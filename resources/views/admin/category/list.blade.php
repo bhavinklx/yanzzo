@@ -55,7 +55,7 @@
                                             <div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="{{ $category->category_id }}"></div>
                                         </td>
                                         <td>{{ $category->category_title }}</td>
-                                        <td>{{ date('d-m-Y h:i:s A', strtotime($category->created_at)) }}</td>
+                                        <td>{{ $category->created_at ? date('d-m-Y h:i A', strtotime($category->created_at)) : '--' }}</td>
                                         <td>
                                             @if($category->category_status=='1')
                                                 <div id="td_status_{{ $category->category_id }}"><a href="javascript:void(0)" onclick="change_status('{{ $category->category_id }}',0)" ><span class="badge bg-success">Active</span></a></div>
@@ -87,7 +87,7 @@
                                                 <div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" id="check[]" name="check[]" value="{{ $subCategory->category_id }}"></div>
                                             </td>
                                             <td>&nbsp; <img src="{{ asset("assets/img/arrow-01.gif") }}">&nbsp; {{ $subCategory->category_title }}</td>
-                                            <td>{{ date('d-m-Y h:i:s A', strtotime($subCategory->created_at)) }}</td>
+                                            <td>{{ $subCategory->created_at ? date('d-m-Y h:i A', strtotime($subCategory->created_at)) : '--' }}</td>
                                             <td>
                                                 @if($subCategory->category_status=='1')
                                                     <div id="td_status_{{ $subCategory->category_id }}"><a href="javascript:void(0)" onclick="change_status('{{ $subCategory->category_id }}',0)" ><span class="badge bg-success">Active</span></a></div>
@@ -151,10 +151,18 @@
         var page_length = 25;
         var table = $("#basicExample").DataTable({
             pageLength: 25,
+            order: [],
+            columnDefs: [
+                { orderable: false, targets: [0, 3, 4, 5] }
+            ],
             language: {
                 lengthMenu: "Display _MENU_ Records Per Page",
                 info: "Showing Page _PAGE_ of _PAGES_",
             },
+            drawCallback: function () {
+                $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
+            }
         });
 
         $(document).ready(function () {
@@ -283,14 +291,15 @@
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + category_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
+                    adminToast(response || 'Category deleted successfully.');
                     table
                             .row($('#row_' + category_id))
                             .remove()
                             .draw(false);
+                },
+                error: function () {
+                    $('#deleteModal').modal('hide');
+                    adminToast('Failed to delete category.', 'error');
                 }
             });
         }

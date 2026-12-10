@@ -86,26 +86,13 @@
 
 @section('page-js')
     <script type="text/javascript">
-        $(document).ready(function(){
-            $("#checkall").click(function(){
-                if(this.checked){
-                    $(".check_class").attr("checked",true);
-                    $(".check_class").parent().addClass("checked");
-                }else{
-                    $(".check_class").attr("checked",false);
-                    $(".check_class").parent().removeClass("checked");
-                }
-            });
-            $("#status_msg").hide();
-            $("#alert_msg").hide();
-        });
-
         var table = $('#basicExample').DataTable({
             pageLength: 25,
             processing: true,
             serverSide: true,
             responsive: true,
             ordering: true,
+            order: [],
             autoWidth: false,
             ajax: '{{ route("banner-load-table") }}',
             columns: [
@@ -121,6 +108,7 @@
             },
             drawCallback: function () {
                 $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
             }
         });
 
@@ -221,14 +209,15 @@
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + banner_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
+                    adminToast(response || 'Banner deleted successfully.');
                     table
                             .row($('#row_' + banner_id))
                             .remove()
                             .draw(false);
+                },
+                error: function () {
+                    $('#deleteModal').modal('hide');
+                    adminToast('Failed to delete banner.', 'error');
                 }
             });
         }

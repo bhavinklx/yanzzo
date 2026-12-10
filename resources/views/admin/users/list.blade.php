@@ -87,26 +87,13 @@
 
 @section('page-js')
     <script type="application/javascript">
-        $(document).ready(function(){
-            $("#checkall").click(function(){
-                if(this.checked){
-                    $(".check_class").attr("checked",true);
-                    $(".check_class").parent().addClass("checked");
-                }else{
-                    $(".check_class").attr("checked",false);
-                    $(".check_class").parent().removeClass("checked");
-                }
-            });
-            $("#status_msg").hide();
-            $("#alert_msg").hide();
-        });
-
         var table = $('#basicExample').DataTable({
             pageLength: 25,
             processing: true,
             serverSide: true,
             responsive: true,
             ordering: true,
+            order: [],
             autoWidth: false,
             ajax: '{{ route("user-load-table") }}',
             columns: [
@@ -123,6 +110,7 @@
             },
             drawCallback: function () {
                 $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
             }
         });
 
@@ -137,19 +125,18 @@
                 url: "{{ route('user-delete') }}",
                 type: "POST",
                 data: {
-                    _token:'{{ csrf_token() }}',
-                    user_id:user_id
+                    _token: '{{ csrf_token() }}',
+                    user_id: user_id
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + user_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
-                    table
-                            .row($('#row_' + user_id))
-                            .remove()
-                            .draw(false);
+                    adminToast((response && response.message) ? response.message : 'Administrator deleted successfully.');
+                    table.row($('#row_' + user_id)).remove().draw(false);
+                },
+                error: function (xhr) {
+                    $('#deleteModal').modal('hide');
+                    var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete administrator.';
+                    adminToast(msg, 'error');
                 }
             });
         }

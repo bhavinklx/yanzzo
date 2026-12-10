@@ -46,9 +46,7 @@
                             </div>
 
                             @if (auth()->user()->can('product-add'))
-                                <a href="{{ route("product-add") }}" class="btn btn-primary btn-sm">
-                                    <i class="ri-add-line me-1"></i> Add Product
-                                </a>
+                                <a href="{{ route("product-add") }}" class="btn btn-primary text-nowrap">Add Product</a>
                             @endif
                         </div>
                     </div>
@@ -58,32 +56,46 @@
                         @php
                             $initialStatus = request('status', '');
                             $initialSold = request('sold', '');
+                            $initialCategory = request('category_id', '');
                         @endphp
-                        <div class="d-flex flex-wrap align-items-center gap-2 mb-3 pb-3 border-bottom">
-                            <button type="button"
-                                    class="filter-pill filter-pill-tab {{ ($initialStatus === '' && $initialSold === '') ? 'active' : '' }}"
-                                    data-theme="primary" data-status="" data-sold="">
-                                <span>All</span>
-                                <span class="pill-count">{{ $stats->total ?? 0 }}</span>
-                            </button>
-                            <button type="button"
-                                    class="filter-pill filter-pill-tab {{ $initialStatus === '1' ? 'active' : '' }}"
-                                    data-theme="success" data-status="1" data-sold="">
-                                <span>Active</span>
-                                <span class="pill-count">{{ $stats->active ?? 0 }}</span>
-                            </button>
-                            <button type="button"
-                                    class="filter-pill filter-pill-tab {{ $initialStatus === '0' ? 'active' : '' }}"
-                                    data-theme="warning" data-status="0" data-sold="">
-                                <span>Pending Approval</span>
-                                <span class="pill-count">{{ $stats->pending ?? 0 }}</span>
-                            </button>
-                            <button type="button"
-                                    class="filter-pill filter-pill-tab {{ $initialSold === '1' ? 'active' : '' }}"
-                                    data-theme="danger" data-status="" data-sold="1">
-                                <span>Sold</span>
-                                <span class="pill-count">{{ $stats->sold ?? 0 }}</span>
-                            </button>
+                        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3 pb-3 border-bottom">
+                            <div class="d-flex flex-wrap align-items-center gap-2">
+                                <button type="button"
+                                        class="filter-pill filter-pill-tab {{ ($initialStatus === '' && $initialSold === '') ? 'active' : '' }}"
+                                        data-theme="primary" data-status="" data-sold="">
+                                    <span>All</span>
+                                    <span class="pill-count">{{ $stats->total ?? 0 }}</span>
+                                </button>
+                                <button type="button"
+                                        class="filter-pill filter-pill-tab {{ $initialStatus === '1' ? 'active' : '' }}"
+                                        data-theme="success" data-status="1" data-sold="">
+                                    <span>Active</span>
+                                    <span class="pill-count">{{ $stats->active ?? 0 }}</span>
+                                </button>
+                                <button type="button"
+                                        class="filter-pill filter-pill-tab {{ $initialStatus === '0' ? 'active' : '' }}"
+                                        data-theme="warning" data-status="0" data-sold="">
+                                    <span>Pending Approval</span>
+                                    <span class="pill-count">{{ $stats->pending ?? 0 }}</span>
+                                </button>
+                                <button type="button"
+                                        class="filter-pill filter-pill-tab {{ $initialSold === '1' ? 'active' : '' }}"
+                                        data-theme="danger" data-status="" data-sold="1">
+                                    <span>Sold</span>
+                                    <span class="pill-count">{{ $stats->sold ?? 0 }}</span>
+                                </button>
+                            </div>
+
+                            <div class="d-flex align-items-center gap-2">
+                                <select id="categoryFilter" class="form-select form-select-sm w-auto" style="min-width: 210px; height: 34px;">
+                                    <option value="">All Categories</option>
+                                    @foreach($categories ?? [] as $cat)
+                                        <option value="{{ $cat->category_id }}" {{ (string) $initialCategory === (string) $cat->category_id ? 'selected' : '' }}>
+                                            {{ $cat->category_title }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                            </div>
                         </div>
 
                         <!-- Table starts -->
@@ -142,7 +154,8 @@
     <script type="text/javascript">
         var filterState = {
             status: @json($initialStatus),
-            sold: @json($initialSold)
+            sold: @json($initialSold),
+            category_id: @json($initialCategory)
         };
 
         var table = $('#basicExample').DataTable({
@@ -158,6 +171,7 @@
                 data: function (d) {
                     d.status = filterState.status;
                     d.sold = filterState.sold;
+                    d.category_id = filterState.category_id;
                 }
             },
             columns: [
@@ -187,6 +201,11 @@
             $('.filter-pill').removeClass('active');
             $(this).addClass('active');
 
+            table.ajax.reload();
+        });
+
+        $('#categoryFilter').on('change', function () {
+            filterState.category_id = $(this).val();
             table.ajax.reload();
         });
 
@@ -260,6 +279,30 @@
                 },
                 error: function () {
                     adminToast('Failed to update status.', 'error');
+                }
+            });
+        }
+
+        function change_sold_status(product_id, sold) {
+            $.ajax({
+                url: "{{ route('product-change-sold-status') }}",
+                method: "POST",
+                data: {
+                    product_id: product_id,
+                    sold: sold,
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function (response) {
+                    adminToast(response);
+                    if (sold == 1) {
+                        $("#td_sold_" + product_id).html('<a href="javascript:void(0)" onclick="change_sold_status(' + product_id + ', 0)" data-bs-toggle="tooltip" data-bs-title="Mark as Available"><span class="badge badge-danger-bg">Sold</span></a>');
+                    } else {
+                        $("#td_sold_" + product_id).html('<a href="javascript:void(0)" onclick="change_sold_status(' + product_id + ', 1)" data-bs-toggle="tooltip" data-bs-title="Mark as Sold"><span class="badge badge-success-light-bg">Available</span></a>');
+                    }
+                    $('[data-bs-toggle="tooltip"]').tooltip();
+                },
+                error: function () {
+                    adminToast('Failed to update sold status.', 'error');
                 }
             });
         }

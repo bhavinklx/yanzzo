@@ -31,8 +31,8 @@ class RoleController extends Controller
      */
     public function create()
     {
-        $permission = Permission::all();
-        return view('admin.roles.create', compact('permission'));
+        $groupedPermissions = $this->groupPermissions(Permission::orderBy('id')->get());
+        return view('admin.roles.create', compact('groupedPermissions'));
     }
 
     /**
@@ -69,12 +69,12 @@ class RoleController extends Controller
     public function edit($id)
     {
         $role = Role::findOrFail($id);
-        $permission = Permission::all();
+        $groupedPermissions = $this->groupPermissions(Permission::orderBy('id')->get());
         $rolePermissions = DB::table('role_has_permissions')
             ->where('role_id', $id)
             ->pluck('permission_id')
             ->toArray();
-        return view('admin.roles.edit', compact('role', 'permission', 'rolePermissions'));
+        return view('admin.roles.edit', compact('role', 'groupedPermissions', 'rolePermissions'));
     }
 
     /**
@@ -86,12 +86,13 @@ class RoleController extends Controller
      */
     public function update(Request $request)
     {
+        $roleId = (int) $request->role_id;
         $request->validate([
-            'name'              => 'required',
+            'name'              => 'required|unique:roles,name,' . $roleId,
             'permission'        => 'required|array',
         ]);
 
-        $role                   = Role::findOrFail($request->role_id);
+        $role                   = Role::findOrFail($roleId);
         $role->update(['name' => $request->name]);
         $role->syncPermissions($request->permission);
 
@@ -111,24 +112,26 @@ class RoleController extends Controller
 
     public function load_table(Request $request)
     {
-        $roleDetail = Role::select('id', 'name', 'created_at')->orderBy('id', 'DESC');
+        $roleDetail = Role::withCount('permissions')->select('id', 'name', 'created_at')->orderBy('id', 'DESC');
         return DataTables::of($roleDetail)
             ->editColumn("checkbox", function ($role){
                 return '<div class="form-check m-0"> <input class="form-check-input check_class" type="checkbox" name="check[]" value="'.$role->id.'"> </div>';
             })
-            ->editColumn("title", function ($role){
-                return $role->name;
+            ->editColumn("name", function ($role){
+                $count = (int) ($role->permissions_count ?? 0);
+                return '<span class="fw-semibold">' . e($role->name) . '</span>'
+                    . ' <span class="badge bg-primary-subtle text-primary border ms-2">' . $count . ' ' . ($count === 1 ? 'permission' : 'permissions') . '</span>';
             })
             ->editColumn("date", function ($role){
-                return date('d-m-Y h:i:s A', strtotime($role->created_at));
+                return $role->created_at ? date('d-m-Y h:i A', strtotime($role->created_at)) : '--';
             })
             ->editColumn("action", function ($role){
                 $action = '<div class="d-inline-flex gap-1">';
-                if (auth()->user()->can('role-delete')) {
-                    $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $role->id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Role"> <i class="ri-delete-bin-line"></i> </button>';
-                }
                 if (auth()->user()->can('role-edit')) {
                     $action.= '<a href="'.route("role-edit", ['id' => $role->id]).'" class="btn btn-outline-success btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Edit Role"> <i class="ri-edit-box-line"></i> </a>';
+                }
+                if (auth()->user()->can('role-delete') && (int) $role->id !== 1) {
+                    $action.= '<button type="button" class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $role->id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Role"> <i class="ri-delete-bin-line"></i> </button>';
                 }
                 $action.= '</div>';
                 return $action;
@@ -146,14 +149,82 @@ class RoleController extends Controller
                     return $role->id;
                 }
             ])
-            ->rawColumns(["checkbox", "status", "action"])
+            ->rawColumns(["checkbox", "name", "action"])
             ->make(true);
     }
 
     public function delete(Request $request)
     {
-        Role::findOrFail($request->role_id)->delete();
-        return response()->json(['status' => true]);
+        $role = Role::findOrFail($request->role_id);
+        if ((int) $role->id === 1) {
+            return response()->json(['message' => 'The primary Super Admin role cannot be deleted.'], 422);
+        }
+
+        $role->delete();
+        return response()->json(['status' => true, 'message' => 'Role deleted successfully.']);
+    }
+
+    /**
+     * Group flat permission rows by their module prefix in logical sidebar order.
+     */
+    private function groupPermissions($permissions): array
+    {
+        $modules = [
+            'user'        => ['label' => 'Administrators',      'icon' => 'ri-shield-user-line'],
+            'role'        => ['label' => 'Roles',               'icon' => 'ri-user-settings-line'],
+            'customer'    => ['label' => 'Yanzzo Users',        'icon' => 'ri-team-line'],
+            'contact'     => ['label' => 'Contact Inquiry',     'icon' => 'ri-mail-send-line'],
+            'category'    => ['label' => 'Product Categories',  'icon' => 'ri-price-tag-3-line'],
+            'product'     => ['label' => 'Products',            'icon' => 'ri-tools-line'],
+            'bcategory'   => ['label' => 'Blog Categories',     'icon' => 'ri-folder-6-line'],
+            'blog'        => ['label' => 'Blogs',               'icon' => 'ri-news-line'],
+            'pages'       => ['label' => 'Pages',               'icon' => 'ri-pages-line'],
+            'banner'      => ['label' => 'Banners',             'icon' => 'ri-slideshow-3-line'],
+            'service'     => ['label' => 'Services',            'icon' => 'ri-briefcase-4-line'],
+            'testimonial' => ['label' => 'Testimonials',        'icon' => 'ri-chat-quote-line'],
+            'sponsor'     => ['label' => 'Sponsors',            'icon' => 'ri-award-line'],
+            'setting'     => ['label' => 'Settings',            'icon' => 'ri-settings-5-line'],
+        ];
+
+        $actionOrder = ['list' => 1, 'add' => 2, 'edit' => 3, 'delete' => 4];
+        $grouped = [];
+
+        foreach ($modules as $prefix => $meta) {
+            $grouped[$prefix] = [
+                'label' => $meta['label'],
+                'icon'  => $meta['icon'],
+                'items' => [],
+            ];
+        }
+
+        foreach ($permissions as $perm) {
+            $prefix = explode('-', $perm->name)[0] ?? 'other';
+            if (!isset($grouped[$prefix])) {
+                $grouped[$prefix] = [
+                    'label' => ucfirst($prefix),
+                    'icon'  => 'ri-checkbox-line',
+                    'items' => [],
+                ];
+            }
+            $grouped[$prefix]['items'][] = $perm;
+        }
+
+        $result = [];
+        foreach ($grouped as $group) {
+            if (empty($group['items'])) {
+                continue;
+            }
+            usort($group['items'], function ($a, $b) use ($actionOrder) {
+                $actA = explode('-', $a->name)[1] ?? $a->name;
+                $actB = explode('-', $b->name)[1] ?? $b->name;
+                $ordA = $actionOrder[$actA] ?? 99;
+                $ordB = $actionOrder[$actB] ?? 99;
+                return $ordA <=> $ordB;
+            });
+            $result[] = $group;
+        }
+
+        return $result;
     }
 
     public function access_denied()

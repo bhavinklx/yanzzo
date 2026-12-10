@@ -58,6 +58,8 @@ Route::middleware(['force.www'])->group(function () {
         Route::middleware('can:user-edit')->group(function () {
             Route::get('/admin/user-edit/{id}', 'edit')->name('user-edit');
             Route::post('/admin/user-update', 'update')->name('user-update');
+            Route::get("/admin/user-changepassword/{id}", "changepassword")->name("user-changepassword");
+            Route::post("/admin/user-changepassword-update", "changepassword_update")->name("user-changepassword-update");
         });
         Route::middleware('can:user-list')->group(function () {
             Route::get("/admin/user-list", "view")->name("user-list");
@@ -65,8 +67,6 @@ Route::middleware(['force.www'])->group(function () {
         });
         Route::middleware('can:user-delete')->group(function () {
             Route::post("/admin/user-delete", "delete")->name("user-delete");
-            Route::get("/admin/user-changepassword/{id}", "changepassword")->name("user-changepassword");
-            Route::post("/admin/user-changepassword-update", "changepassword_update")->name("user-changepassword-update");
         });
     });
 
@@ -277,9 +277,12 @@ Route::middleware(['force.www'])->group(function () {
         Route::middleware('can:contact-list')->group(function () {
             Route::get("/admin/contact-list", "view")->name("contact-list");
             Route::get("/admin/contact-load-table", "load_table")->name("contact-load-table");
+            Route::get("/admin/contact-detail/{id}", "detail")->name("contact-detail");
+            Route::get("/admin/contact-export", "export")->name("contact-export");
         });
         Route::middleware('can:contact-delete')->group(function () {
             Route::post("/admin/contact-delete", "delete")->name("contact-delete");
+            Route::post("/admin/contact-bulk-delete", "bulk_delete")->name("contact-bulk-delete");
         });
         Route::post("/admin/contact-update-order", "update_order")->name("contact-update-order");
     });
@@ -364,6 +367,7 @@ Route::middleware(['force.www'])->group(function () {
         });
         Route::get("/admin/product-create-slug", "createSlug")->name("product-create-slug");
         Route::post("/admin/product-change-status", "change_status")->name("product-change-status");
+        Route::post("/admin/product-change-sold-status", "change_sold_status")->middleware('can:product-edit')->name("product-change-sold-status");
         Route::post("/admin/product-update-order", "update_order")->name("product-update-order");
         Route::get("/admin/product-get-subcategory", "getSubcategory")->name("product-get-subcategory");
         Route::get("/admin/product-get-city", "getCity")->name("product-get-city");

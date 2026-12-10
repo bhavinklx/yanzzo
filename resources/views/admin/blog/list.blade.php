@@ -24,11 +24,19 @@
         <div class="row gx-3">
             <div class="col-sm-12">
                 <div class="card">
-                    <div class="card-header d-flex align-items-center justify-content-between">
-                        <h5 class="card-title">Blog List</h5>
-                        @if (auth()->user()->can('blog-add'))
-                            <a href="{{ route("blog-add") }}" class="btn btn-primary ms-auto">Add Blog</a>
-                        @endif
+                    <div class="card-header d-flex flex-wrap align-items-center justify-content-between gap-2">
+                        <h5 class="card-title mb-0">Blog List</h5>
+                        <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                            <select id="bcategoryFilter" class="form-select w-auto" style="min-width: 190px;">
+                                <option value="">All Categories</option>
+                                @foreach($categories ?? [] as $cat)
+                                    <option value="{{ $cat->bcategory_id }}">{{ $cat->bcategory_title }}</option>
+                                @endforeach
+                            </select>
+                            @if (auth()->user()->can('blog-add'))
+                                <a href="{{ route("blog-add") }}" class="btn btn-primary text-nowrap">Add Blog</a>
+                            @endif
+                        </div>
                     </div>
                     <div class="card-body">
                         <!-- Table starts -->
@@ -88,28 +96,20 @@
 
 @section('page-js')
     <script type="text/javascript">
-        $(document).ready(function(){
-            $("#checkall").click(function(){
-                if(this.checked){
-                    $(".check_class").attr("checked",true);
-                    $(".check_class").parent().addClass("checked");
-                }else{
-                    $(".check_class").attr("checked",false);
-                    $(".check_class").parent().removeClass("checked");
-                }
-            });
-            $("#status_msg").hide();
-            $("#alert_msg").hide();
-        });
-
         var table = $('#basicExample').DataTable({
             pageLength: 25,
             processing: true,
             serverSide: true,
             responsive: true,
             ordering: true,
+            order: [],
             autoWidth: false,
-            ajax: '{{ route("blog-load-table") }}',
+            ajax: {
+                url: '{{ route("blog-load-table") }}',
+                data: function (d) {
+                    d.bcategory_id = $('#bcategoryFilter').val();
+                }
+            },
             columns: [
                 { data: 'checkbox', orderable: false, searchable: false },
                 { data: 'title', name: 'blog_title' },
@@ -125,7 +125,12 @@
             },
             drawCallback: function () {
                 $('[data-bs-toggle="tooltip"]').tooltip();
+                $('#checkall').prop('checked', false);
             }
+        });
+
+        $('#bcategoryFilter').on('change', function () {
+            table.ajax.reload();
         });
 
         $(document).ready(function () {
@@ -225,13 +230,14 @@
                 },
                 success: function (response) {
                     $('#deleteModal').modal('hide');
-                    /*$('#row_' + blog_id).remove();
-                     setTimeout(function(){
-                     location.reload();
-                     },2000);*/
+                    adminToast(response || 'Blog deleted successfully.');
                     table.row($('#row_' + blog_id))
                             .remove()
                             .draw(false);
+                },
+                error: function () {
+                    $('#deleteModal').modal('hide');
+                    adminToast('Failed to delete blog.', 'error');
                 }
             });
         }

@@ -5,6 +5,10 @@
         ->map(fn($w) => mb_strtoupper(mb_substr($w, 0, 1)))
         ->take(2)
         ->implode('');
+    $sidebarPendingCount = 0;
+    if (auth()->check() && auth()->user()->can('product-list')) {
+        $sidebarPendingCount = \App\Models\Product::where('product_status', '0')->count();
+    }
 @endphp
 
 <!-- Sidebar wrapper starts -->
@@ -31,7 +35,7 @@
                 </a>
             </li>
 
-            @if(auth()->user()->can('user-list') || auth()->user()->can('role-list'))
+            @if(auth()->user()->canAny(['user-list', 'user-add', 'role-list', 'role-add']))
                 <li class="treeview {{ in_array($fileName, ['user-list', 'user-add', 'user-edit', 'user-changepassword', 'role-list', 'role-add', 'role-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
                         <i class="ri-shield-user-line"></i>
@@ -45,7 +49,7 @@
                         @endcan
                         @can('user-add')
                             <li>
-                                <a href="{{ route('user-add') }}" class="{{ in_array($fileName, ['user-add', 'user-edit']) ? 'active-sub' : '' }}">Add Administrator</a>
+                                <a href="{{ route('user-add') }}" class="{{ in_array($fileName, ['user-add', 'user-edit', 'user-changepassword']) ? 'active-sub' : '' }}">Add Administrator</a>
                             </li>
                         @endcan
                         @can('role-list')
@@ -71,10 +75,10 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('category-list') || auth()->user()->can('product-list'))
+            @if(auth()->user()->canAny(['category-list', 'category-add', 'product-list', 'product-add']))
                 <li class="treeview {{ in_array($fileName, ['category-list', 'category-add', 'category-edit', 'product-list', 'product-add', 'product-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
-                        <i class="ri-shopping-bag-3-line"></i>
+                        <i class="ri-tools-line"></i>
                         <span class="menu-text">Products</span>
                     </a>
                     <ul class="treeview-menu">
@@ -90,7 +94,15 @@
                         @endcan
                         @can('product-list')
                             <li>
-                                <a href="{{ route('product-list') }}" class="{{ ($fileName == 'product-list') ? 'active-sub' : '' }}">Product List</a>
+                                <a href="{{ route('product-list') }}" class="{{ ($fileName == 'product-list' && request('status') !== '0') ? 'active-sub' : '' }}">Product List</a>
+                            </li>
+                            <li>
+                                <a href="{{ route('product-list', ['status' => '0']) }}" class="d-flex align-items-center justify-content-between {{ ($fileName == 'product-list' && request('status') === '0') ? 'active-sub' : '' }}">
+                                    <span>Pending Approval</span>
+                                    @if($sidebarPendingCount > 0)
+                                        <span class="badge bg-warning text-dark rounded-pill">{{ $sidebarPendingCount }}</span>
+                                    @endif
+                                </a>
                             </li>
                         @endcan
                         @can('product-add')
@@ -102,10 +114,10 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('banner-list') || auth()->user()->can('banner-add'))
+            @if(auth()->user()->canAny(['banner-list', 'banner-add']))
                 <li class="treeview {{ in_array($fileName, ['banner-list', 'banner-add', 'banner-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
-                        <i class="ri-file-image-line"></i>
+                        <i class="ri-slideshow-3-line"></i>
                         <span class="menu-text">Banners</span>
                     </a>
                     <ul class="treeview-menu">
@@ -123,10 +135,10 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('pages-list') || auth()->user()->can('pages-add'))
+            @if(auth()->user()->canAny(['pages-list', 'pages-add']))
                 <li class="treeview {{ in_array($fileName, ['pages-list', 'pages-add', 'pages-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
-                        <i class="ri-pantone-line"></i>
+                        <i class="ri-pages-line"></i>
                         <span class="menu-text">Pages</span>
                     </a>
                     <ul class="treeview-menu">
@@ -144,7 +156,7 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('bcategory-list') || auth()->user()->can('blog-list'))
+            @if(auth()->user()->canAny(['bcategory-list', 'bcategory-add', 'blog-list', 'blog-add']))
                 <li class="treeview {{ in_array($fileName, ['bcategory-list', 'bcategory-add', 'bcategory-edit', 'blog-list', 'blog-add', 'blog-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
                         <i class="ri-news-line"></i>
@@ -175,7 +187,7 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('testimonial-list') || auth()->user()->can('testimonial-add'))
+            @if(auth()->user()->canAny(['testimonial-list', 'testimonial-add']))
                 <li class="treeview {{ in_array($fileName, ['testimonial-list', 'testimonial-add', 'testimonial-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
                         <i class="ri-chat-quote-line"></i>
@@ -196,10 +208,10 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('service-list') || auth()->user()->can('service-add'))
+            @if(auth()->user()->canAny(['service-list', 'service-add']))
                 <li class="treeview {{ in_array($fileName, ['service-list', 'service-add', 'service-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
-                        <i class="ri-customer-service-2-line"></i>
+                        <i class="ri-briefcase-4-line"></i>
                         <span class="menu-text">Services</span>
                     </a>
                     <ul class="treeview-menu">
@@ -217,7 +229,7 @@
                 </li>
             @endif
 
-            @if(auth()->user()->can('sponsor-list') || auth()->user()->can('sponsor-add'))
+            @if(auth()->user()->canAny(['sponsor-list', 'sponsor-add']))
                 <li class="treeview {{ in_array($fileName, ['sponsor-list', 'sponsor-add', 'sponsor-edit']) ? 'active current-page' : '' }}">
                     <a href="javascript:void(0)">
                         <i class="ri-award-line"></i>

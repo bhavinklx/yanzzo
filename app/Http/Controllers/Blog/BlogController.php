@@ -80,12 +80,19 @@ class BlogController extends Controller
 
     public function view()
     {
-        return view("admin.blog.list");
+        $categories = Bcategory::select('bcategory_id', 'bcategory_title')
+            ->orderBy('bcategory_title')
+            ->get();
+
+        return view("admin.blog.list", compact('categories'));
     }
 
     public function load_table(Request $request)
     {
-        $blogDetail = Blog::select('blog_id', 'bcategory_id', 'blog_title', 'blog_image', 'blog_status', 'created_at', 'blog_order');
+        $blogDetail = Blog::select('blog_id', 'bcategory_id', 'blog_title', 'blog_slug', 'blog_image', 'blog_date', 'blog_status', 'created_at', 'blog_order');
+        if ($request->filled('bcategory_id') && (int) $request->bcategory_id > 0) {
+            $blogDetail->where('bcategory_id', (int) $request->bcategory_id);
+        }
         $categoryDetail = Bcategory::select('bcategory_id', 'bcategory_title')->get()->pluck('bcategory_title', 'bcategory_id')->toArray();
         
         return DataTables::of($blogDetail)
@@ -105,7 +112,8 @@ class BlogController extends Controller
                 return '--';
             })
             ->editColumn("date", function ($blog){
-                return date('d-m-Y h:i:s A', strtotime($blog->created_at));
+                $dateVal = $blog->created_at ?: $blog->blog_date;
+                return $dateVal ? date('d-m-Y h:i A', strtotime($dateVal)) : '--';
             })
             ->editColumn("status", function ($blog) {
                 if ($blog->blog_status == '1') {
@@ -116,6 +124,9 @@ class BlogController extends Controller
             })
             ->editColumn("action", function ($blog){
                 $action = '<div class="d-inline-flex gap-1">';
+                if (!empty($blog->blog_slug)) {
+                    $action .= '<a href="' . url('blogs/' . $blog->blog_slug) . '" target="_blank" class="btn btn-outline-primary btn-sm" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="View on Website"> <i class="ri-external-link-line"></i> </a>';
+                }
                 if (auth()->user()->can('blog-delete')) {
                     $action.= '<button class="btn btn-outline-danger btn-sm" onclick="openDeleteModal(' . $blog->blog_id . ');" data-bs-toggle="tooltip" data-bs-placement="top" data-bs-title="Delete Blog"> <i class="ri-delete-bin-line"></i> </button>';
                 }
